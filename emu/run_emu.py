@@ -13,7 +13,7 @@ T = model.tables(); ST = model.smudge_tables(); T2 = model.tables2()
 import gen_cube, gen_torus, gen_road
 CF = gen_cube.frames(); TF = gen_torus.frames(); RF = gen_road.frames()
 CFB = gen_cube.frames(big=True); TFB = gen_torus.frames(big=True)
-import gen_live, gen_live_road
+import gen_live, gen_live_road, gen_fill
 import stencil_art; IMGS = stencil_art.images()
 
 prg, lst = sys.argv[1], sys.argv[2]
@@ -34,7 +34,7 @@ S = prg_syms(open(prg, 'rb').read())
 import struct as _st
 _tl, _dl = _st.unpack('>II', open(prg, 'rb').read()[2:10])
 def _end(a, b):     # a protected range [a, b), cut short at the live 3D's work areas (gen_live, gen_live_road) inside it
-    for n in ('lsintab', 'lr_world'):
+    for n in ('lsintab', 'lr_world', 'ffilltab'):
         if n in S and a < S[n] < b: b = S[n]
     return M.text + b
 M.protect = ((M.text + S['cpu_kinds'], _end(S['cpu_kinds'], S['cbline'])), (M.text + S['cubedat'], _end(S['cubedat'], S['tline'])),
@@ -93,7 +93,19 @@ def check_road():
     sc = M.mem[M.text + S['scratch']:M.text + S['scratch'] + 8000]
     return 'ROAD fill %d, frame %d, %d polygons: %s%s' % (fill, f, len(fr['faces']), 'screen = reference' if not d.any() else '%d PIXELS DIFFER (first at x %d y %d)' % (d.sum(), xs[0], ys[0] + 22),
                                                        '' if not any(sc) else ', SCRATCH NOT CLEAR')
+def check_fill():
+    b = var('buf') ^ 1
+    f = var('cbfr', b); fill = var('fill'); fr = gen_fill.frame(f)
+    R = model.Screen()
+    (gen_cube.pattern_fill if fill in (6, 7, 9) else gen_cube.span_fill)(R, fr)
+    raw = np.frombuffer(bytes(M.mem[M.vbase:M.vbase + 32000]), dtype='>u2').reshape(200, 20, 4)
+    E = model.Screen()
+    for p in range(4): E.p[p] = raw[:, :, p]
+    d = (R.pix()[22:] != E.pix()[22:])
+    if d.any(): ys, xs = np.nonzero(d)
+    return 'FILL fill %d, frame %d, colour %d: %s' % (fill, f, gen_fill.colour(f), 'screen = reference' if not d.any() else '%d PIXELS DIFFER (first at x %d y %d)' % (d.sum(), xs[0], ys[0] + 22))
 def check():
+    if var('scene') == 4: return check_fill()
     if var('scene') == 3: return check_road()
     if var('scene') == 2: return check_torus()
     if var('scene'): return check_cube()

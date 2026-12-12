@@ -80,6 +80,8 @@ for f in range(4): CFG.append((1, 1, 40, f | 0x500))
 for f in range(4): CFG.append((2, 0, 40, f | 0x500))
 # the blitter's fills again with the blitter nasty (BLTPRI): a waiting 68000 no longer gets every 4th cycle (fill high
 # byte 8) - nice (the default, every other test) against nasty, with the code in chip / slow and in fast RAM
+# the full-screen fill (../gen_fill.py): the spans, the patterns, the blocks (10, 11: a blit a plane; 12, 13: split)
+for f in (0, 1, 7, 8, 10, 11, 12, 13): CFG.append((4, 0, 40, f))
 for n in (40, 160, 255): CFG.append((0, 1, n, 0x800))
 for f in (1, 3, 8, 9): CFG.append((1, 1, 40, f | 0x800))
 for f in (1, 3, 8, 9): CFG.append((2, 0, 40, f | 0x800))
@@ -465,6 +467,7 @@ runcfg:	move.w	bcfg,d0
 	clr.w	cubef				; the 3D views from their first frames
 	clr.w	torf
 	clr.w	roadf
+	clr.w	fillf
 	clr.w	tick				; the motion from its start, the history refilled
 	clr.w	head
 	move.w	#MAXN-1,d7
@@ -548,7 +551,11 @@ frame:	bsr	step_motion
 	beq.s	.cube
 	subq.w	#1,d0
 	beq.s	.torus
-	bsr	road_frame
+	subq.w	#1,d0
+	beq.s	.road
+	bsr	fill_frame			; the full-screen fill
+	bra.s	.poly
+.road:	bsr	road_frame
 	bra.s	.poly
 .torus:	bsr	torus_frame
 	bra.s	.poly
@@ -1038,7 +1045,11 @@ results:
 	lea	cfgtab,a2
 	add.w	d0,a2
 	move.w	(a2),d0				; the view
-	btst	#0,6(a2)
+	cmp.w	#4,d0
+	bne.s	.v0
+	moveq	#23,d0				; (the full-screen fill)
+	bra.s	.v4
+.v0:	btst	#0,6(a2)
 	beq.s	.v
 	addq.w	#3,d0				; (big: the cube 4, the torus 5)
 .v:	btst	#1,6(a2)
@@ -1180,6 +1191,7 @@ t_views:	dc.b	'LINES ',0,0,0,0,0,0,0,0,0,0,'CUBE ',0,0,0,0,0,0,0,0,0,0,0
 		dc.b	'LINESNASTY ',0,0,0,0,0,'CUBENASTY ',0,0,0,0,0,0
 		dc.b	'TORUSNASTY ',0,0,0,0,0,'ROADNASTY ',0,0,0,0,0,0
 		dc.b	'BIGCUBENASTY ',0,0,0,'BIGTORUSNASTY ',0,0
+		dc.b	'FILL ',0,0,0,0,0,0,0,0,0,0,0
 t_fills:	dc.b	' SPANCPU',0,0,0,0,0,0,0,0
 		dc.b	' SPANBLT',0,0,0,0,0,0,0,0
 		dc.b	' XORCPU',0,0,0,0,0,0,0,0,0
@@ -1190,6 +1202,10 @@ t_fills:	dc.b	' SPANCPU',0,0,0,0,0,0,0,0
 		dc.b	' PATCPU',0,0,0,0,0,0,0,0,0
 		dc.b	' PATBLT',0,0,0,0,0,0,0,0,0
 		dc.b	' PATAREA',0,0,0,0,0,0,0,0
+		dc.b	' BLOCK',0,0,0,0,0,0,0,0,0,0
+		dc.b	' BLOCKPAT',0,0,0,0,0,0,0
+		dc.b	' SPLIT',0,0,0,0,0,0,0,0,0,0
+		dc.b	' SPLITPAT',0,0,0,0,0,0,0
 t_cpu:		dc.b	'CPU',0
 t_blt:		dc.b	'BLITTER',0
 t_sync:		dc.b	' SYNC',0
@@ -1227,7 +1243,7 @@ for name, n in [('execbase', 4), ('dosbase', 4), ('gfxbase', 4), ('mem', 4), ('o
                 ('oldintena', 2), ('olddma', 2), ('vblcnt', 4), ('v0', 4), ('frames', 4), ('pxall', 4), ('outlen', 4),
                 ('drawscr', 4), ('bcfg', 2), ('nosync', 2), ('scene', 2), ('mode', 2), ('nlines', 2), ('tick', 2),
                 ('head', 2), ('buf', 2), ('pend', 2), ('shown', 2), ('hcount', 6), ('hhead', 6), ('pyall', 4), ('fill', 2), ('swq', 2), ('lready', 2),
-                ('scratch', 4), ('colblk', 4), ('spcol', 4), ('patblk', 4), ('patpl', 4), ('zplanes', 4), ('ehb', 2), ('nasty', 2), ('patend', 4), ('sppat', 2), ('ptab', 256)]:
+                ('scratch', 4), ('colblk', 4), ('spcol', 4), ('patblk', 4), ('patpl', 4), ('zplanes', 4), ('ehb', 2), ('nasty', 2), ('fillf', 2), ('patend', 4), ('sppat', 2), ('ptab', 256)]:
     a('%s:\tdcb.b\t%d,0' % (name, n))
 a('\t.even')
 a('ring:\tdcb.b\t512*8,0')

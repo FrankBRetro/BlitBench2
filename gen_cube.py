@@ -1104,7 +1104,7 @@ def cube_data(a, words, bytes_):
         p = [0xffff if c >> k & 1 else 0 for k in range(4)]
         cl += [p[0], p[1], p[2], p[3]]
     words('collong', cl, 4)
-    a("txt_fill:\tdc.b\t'SPAN CPU','SPAN BLT','XOR CPU ','XOR BLT ','STEN CPU','STEN BLT','PATT CPU','PATT BLT'")
+    a("txt_fill:\tdc.b\t'SPAN CPU','SPAN BLT','XOR CPU ','XOR BLT ','STEN CPU','STEN BLT','PATT CPU','PATT BLT','BLOCK   ','BLOCK PT'")
     a("cbline:\tdc.b\t'%s'\n\tdc.b\t'%s'" % (R1, R2))
     a('\t.even')
     import stencil_art as SA                                     # the stencils' images: the screen's layout (a row: groups of 4 planes)

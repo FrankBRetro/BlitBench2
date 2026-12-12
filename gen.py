@@ -10,6 +10,7 @@ from gen_blt import blitter_asm, blitter_tables, BSS as BLT_BSS
 from gen_cube import cube_asm, cube_data, BSS as CUBE_BSS
 from gen_torus import torus_asm, torus_data, BSS as TORUS_BSS
 from gen_road import road_asm, road_data, BSS as ROAD_BSS
+from gen_fill import fill_asm, fill_data, BSS as FILL_BSS
 from gen_report import report_asm, report_data, BSS as REPORT_BSS
 
 steep, ntab, shr, shp = tables()
@@ -93,6 +94,24 @@ start:
 	trap	#14
 	addq.l	#2,sp
 	move.w	d0,oldrez
+	move.l	$5a0.w,d1			; a Falcon (_VDO 3)? its video mode, to put back afterwards
+	beq.s	.nf
+	move.l	d1,a0
+.ck:	move.l	(a0)+,d1
+	beq.s	.nf
+	move.l	(a0)+,d2
+	cmp.l	#'_VDO',d1
+	bne.s	.ck
+	swap	d2
+	cmp.w	#3,d2
+	bne.s	.nf
+	move.w	#-1,-(sp)			; VsetMode(-1): the mode now
+	move.w	#88,-(sp)
+	trap	#14
+	addq.l	#4,sp
+	move.w	d0,oldvmode
+	st	falcon
+.nf:
 	move.w	#2,-(sp)			; Physbase
 	trap	#14
 	addq.l	#2,sp
@@ -169,7 +188,11 @@ main:
 	beq.s	.cube
 	subq.w	#1,d0
 	beq.s	.torus
-	bsr	road_frame			; the road screen
+	subq.w	#1,d0
+	beq.s	.road
+	bsr	fill_frame			; the full-screen fill
+	bra.s	.st
+.road:	bsr	road_frame			; the road screen
 	bra.s	.st
 .torus:	bsr	torus_frame			; the torus screen
 	bra.s	.st
@@ -239,12 +262,23 @@ main:
 	.if	AUTOTEST
 	bsr	restore_vec
 	.endif
-	move.w	oldrez,-(sp)
+	tst.b	falcon
+	beq.s	.ost
+	move.w	oldvmode,-(sp)			; the Falcon: Setscreen(log, phys, 3, its mode)
+	move.w	#3,-(sp)
+	move.l	oldphys,-(sp)
+	move.l	oldlog,-(sp)
+	move.w	#5,-(sp)
+	trap	#14
+	lea	14(sp),sp
+	bra.s	.oset
+.ost:	move.w	oldrez,-(sp)
 	move.l	oldphys,-(sp)
 	move.l	oldlog,-(sp)
 	move.w	#5,-(sp)
 	trap	#14
 	lea	12(sp),sp
+.oset:
 	lea	oldpal,a0
 	lea	$ffff8240.w,a1
 	moveq	#15,d0
@@ -385,7 +419,7 @@ restore_vec:
 	dbra	d1,.r1
 	move.l	(a1),$2c.w
 .rv:	rts
-NSTEPS	equ	43
+NSTEPS	equ	49
 ;;; method, lines, screen, fill
 autotab:	dc.w	0,40,0,0, 0,160,0,0, 1,40,0,0, 1,160,0,0, 2,40,0,0, 2,160,0,0, 1,255,0,0, 2,255,0,0, 0,255,0,0
 	dc.w	0,40,1,0, 1,40,1,1, 0,40,1,2, 2,40,1,3, 2,40,1,1
@@ -395,6 +429,7 @@ autotab:	dc.w	0,40,0,0, 0,160,0,0, 1,40,0,0, 1,160,0,0, 2,40,0,0, 2,160,0,0, 1,2
 	dc.w	0,40,1,$100, 1,40,1,$103, 2,40,1,$102, 0,40,2,$100, 1,40,2,$103	; (the big cube, the big torus)
 	dc.w	1,40,1,$200, 0,40,1,$205, 1,40,1,$303, 0,40,2,$201, 1,40,2,$302, 0,40,3,$200, 1,40,3,$203	; (live: no precalculated frames)
 	dc.w	0,40,1,6, 1,40,1,7, 0,40,2,6, 1,40,2,7, 1,40,3,7, 2,40,1,$107	; (the patterns)
+	dc.w	0,40,4,0, 0,40,4,1, 0,40,4,6, 0,40,4,7, 0,40,4,8, 0,40,4,9	; (the full-screen fill)
 	.endif
 
 ;;; ---- keys (BIOS: Bconstat / Bconin on the console)
@@ -477,17 +512,29 @@ keys:
 	bsr	blt_init			; (HOP back to source)
 	bsr	clear_both			; (the two methods round some pixels differently: start clean)
 	bra	keys
-.scene:	move.w	scene,d0			; the lines -> the cube -> the torus -> the road
+.scene:	move.w	scene,d0			; the lines -> the cube -> the torus -> the road -> the full-screen fill
 	addq.w	#1,d0
-	cmp.w	#4,d0
+	cmp.w	#5,d0
 	blo.s	.sc
 	moveq	#0,d0
 .sc:	move.w	d0,scene
-	cmp.w	#1,d0
+	move.w	fill,d1
+	cmp.w	#4,d0
+	bne.s	.s3
+	cmp.w	#2,d1				; (the fill screen: no XOR or stencil fills)
+	blo.s	.sf
+	cmp.w	#6,d1
+	bhs.s	.sf
+	clr.w	fill
+	bra.s	.sf
+.s3:	cmp.w	#8,d1				; (the block fills: the fill screen's only)
+	blo.s	.s1
+	clr.w	fill
+	bra.s	.sf
+.s1:	cmp.w	#1,d0
 	beq.s	.sf
-	move.w	fill,d0				; (the stencils: the cube's only)
-	subq.w	#4,d0
-	cmp.w	#2,d0
+	subq.w	#4,d1				; (the stencils: the cube's only)
+	cmp.w	#2,d1
 	bhs.s	.sf
 	clr.w	fill
 .sf:	bsr	clear_both
@@ -500,7 +547,16 @@ keys:
 	bne.s	.f1
 	moveq	#1,d1
 .f1:	addq.w	#1,d0
-	cmp.w	#4,d0
+	cmp.w	#4,scene			; the fill screen: span, pattern, block (no XOR, no stencils)
+	bne.s	.f0
+	cmp.w	#2,d0
+	bne.s	.f5
+	moveq	#6,d0
+.f5:	cmp.w	#10,d0
+	blo.s	.f4
+	moveq	#0,d0
+	bra.s	.f4
+.f0:	cmp.w	#4,d0
 	bne.s	.f3
 	tst.w	d1
 	bne.s	.f3
@@ -512,6 +568,8 @@ keys:
 	bne	.f2
 	btst	#0,d0				; (no blitter: the CPU ones)
 	bne	.f1
+	cmp.w	#8,d0
+	bhs	.f1
 .f2:	move.w	d0,fill
 	bsr	clear_both
 	bra	keys
@@ -841,6 +899,7 @@ a(gen_live.asm())                                   # the live 3D: no precalcula
 import gen_live_road
 a(gen_live_road.asm())                              # the live road
 a(road_asm())
+a(fill_asm())
 a(report_asm())
 
 # ---------------------------------------------------------------- the status line
@@ -852,7 +911,9 @@ draw_status:
 	beq	cube_status
 	subq.w	#1,d0
 	beq	torus_status
-	bra	road_status
+	subq.w	#1,d0
+	beq	road_status
+	bra	fill_status
 .ln:
 	lea	stline,a0			; build the text
 	lea	txt_cpu,a1
@@ -1008,6 +1069,7 @@ TORUS_FRAMES = torus_data(a, words, bytes_)
 gen_live.data(a, words)
 gen_live_road.data(a, words)
 ROAD_FRAMES = road_data(a, words, bytes_)
+fill_data(a, words, bytes_)
 REPORT = report_data(a, words, bytes_)
 a('shaltab:')
 for q in range(Q + 1):
@@ -1024,6 +1086,8 @@ emu_name:	ds.b	24
 oldphys:	ds.l	1
 oldlog:	ds.l	1
 oldrez:	ds.w	1
+oldvmode:	ds.w	1
+falcon:	ds.w	1
 oldpal:	ds.w	16
 fontdat:	ds.l	1
 fontw:	ds.w	1
@@ -1052,7 +1116,7 @@ pxs:	ds.l	1				; pixels a second
 shk16:	ds.l	1
 shx1:	ds.w	1
 oldvec:	ds.l	9
-'''+BLT_BSS+CUBE_BSS+TORUS_BSS+ROAD_BSS+REPORT_BSS+'''ring:	ds.w	512*4
+'''+BLT_BSS+CUBE_BSS+TORUS_BSS+ROAD_BSS+FILL_BSS+REPORT_BSS+'''ring:	ds.w	512*4
 	ds.l	256
 mystack:	ds.l	1
 screens:	ds.b	32000+256

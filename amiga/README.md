@@ -21,6 +21,11 @@ Everything LINES measures on the STE, less smudge (the Amiga has no halftone):
   the screen: D = AB + ~AC), and the Amiga's own way (the face's mask by line mode and area fill, then a blit a plane:
   B the pattern plane where the colour has the plane, D = AB + ~AC, else no B, D = ~AC). Against the STE's halftone
   RAM, which needs no source read at all.
+- **Full-screen fill** (`../gen_fill.py`): one rectangle (x 3-316, rows 22-199, the edges inside a word: a fringe), a
+  new colour every frame: the span and pattern fills on it, and blocks - one blit a plane (A the end masks, C = D the
+  screen: D = A + ~AC, or AB + ~AC with the pattern plane as B: the screen read for every word), and split (the
+  middle words D only, or D = B, nothing of the screen read; the two fringe columns C and D) - against the STE's
+  block fill, which reads nothing but the masked end words.
 - **Live** (no precalculation): the cube (its 7 fills), the torus, the big cube, the big torus and the road with the
   68000 working every frame out - the STE's very code (`../gen_live.py`, `../gen_live_road.py`): the matrices from a
   sine table, the corners turned and projected, faces culled, lit and sorted; the road the complex case (the camera

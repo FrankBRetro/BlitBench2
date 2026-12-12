@@ -5,7 +5,8 @@ for every number; the 68000 fills the slots from its measurements and writes the
 
 # ---------------------------------------------------------------- what is measured
 METH = ['CPU', 'Blitter', 'Smudge']
-FILLS = ['Span, CPU', 'Span, blitter', 'XOR, CPU', 'XOR, blitter', 'Stencil, CPU', 'Stencil, blitter', 'Pattern, CPU', 'Pattern, blitter']
+FILLS = ['Span, CPU', 'Span, blitter', 'XOR, CPU', 'XOR, blitter', 'Stencil, CPU', 'Stencil, blitter', 'Pattern, CPU', 'Pattern, blitter',
+         'Block, blitter', 'Block pattern, blitter']
 PF = (0, 1, 2, 3, 6, 7)                                    # the fills of the views without stencils (6, 7: the patterns)
 CFG = []                                                   # (scene, method, lines, fill, labels)
 for n in (40, 160, 255):
@@ -17,6 +18,8 @@ for f in PF: CFG.append(dict(scene=3, mode=0, n=40, fill=f, view='Road', a=FILLS
 for f in PF:                                               # the same cube and torus near full screen (the 176 rows)
     for m in range(3): CFG.append(dict(scene=1, mode=m, n=40, fill=f, big=1, view='Big cube', a=FILLS[f], b=METH[m]))
 for f in PF: CFG.append(dict(scene=2, mode=0, n=40, fill=f, big=1, view='Big torus', a=FILLS[f], b=''))
+FF = (0, 1, 6, 7, 8, 9)                                     # the full-screen fill: spans, patterns, blocks (a blit a plane)
+for f in FF: CFG.append(dict(scene=4, mode=0, n=40, fill=f, view='Fill', a=FILLS[f], b=''))
 LIVE = ('Cube live', 'Torus live', 'Big cube live', 'Big torus live', 'Road live')    # no precalculation: the 68000's maths every frame
 for f in range(6): CFG.append(dict(scene=1, mode=1, n=40, fill=f, live=1, view='Cube live', a=FILLS[f], b=METH[1]))
 for f in range(4): CFG.append(dict(scene=2, mode=0, n=40, fill=f, live=1, view='Torus live', a=FILLS[f], b=''))
@@ -33,7 +36,7 @@ def cidx(view, **k):
 # ---------------------------------------------------------------- the slots
 K_FPS, K_PXS, K_PPXS, K_POLY, K_RATIO, K_BAR, K_TEXT, K_BARC = 1, 2, 3, 4, 5, 6, 7, 8
 T_MACH, T_TOS, T_BLT, T_DATE, T_TIME, T_EMU = 1, 2, 3, 4, 5, 6
-NPAGES = 7
+NPAGES = 8
 M_FPS, M_PPXS = 1, 3                                       # the metric a bar shows (the kind's number)
 class Slot:
     def __init__(s, width, kind, a=0, b=0, c=0): s.width, s.kind, s.a, s.b, s.c = width, kind, a, b, c
@@ -294,7 +297,7 @@ def page_pattern():
             ('FPS free', 386, 'r'), ('free/sync', 446, 'r'), ('vs plain span', 520, 'r')]
     rows = []; views = []
     for i, c in enumerate(CFG):
-        if c['fill'] < 6 or c.get('live'): continue
+        if c['fill'] < 6 or c.get('live') or c['view'] == 'Fill': continue
         if c['view'] not in views: views.append(c['view'])
         k = dict(mode=c['mode']) if 'ube' in c['view'] else {}
         span = cidx(c['view'], fill=c['fill'] - 6, **k)
@@ -323,9 +326,44 @@ def page_pattern():
         p.text(40, y, t, 'F1', 8, (0.25, 0.25, 0.3)); y -= 10.5
     return p
 
+def page_fill():
+    p = Page()
+    header(p, 'benchmark report: full-screen fill', 'one rectangle, x 3-316, rows 22-199: the end words masked (the fringe), the middle words whole', 7)
+    y = H - 96
+    p.text(40, y, 'The full-screen fill: a new colour every frame', 'F2', 11); y -= 20
+    cols = [('Fill', 46, 'l'), ('FPS sync', 250, 'r'), ('FPS free', 320, 'r'), ('free/sync', 390, 'r'), ('vs span CPU', 470, 'r')]
+    rows = []
+    base = cidx('Fill', fill=0)
+    for i, c in enumerate(CFG):
+        if c['view'] != 'Fill': continue
+        rows.append([c['a'], Slot(6, K_FPS, R(1, i)), Slot(6, K_FPS, R(0, i)), Slot(5, K_RATIO, R(0, i), R(1, i)),
+                     Slot(5, K_RATIO, R(0, i), R(0, base)) if c['fill'] else '-'])
+    y = table(p, 46, y, cols, rows)
+    y -= 16
+    p.rect(40, y - 2, 8, 8, CSYNC); p.text(52, y - 1, 'sync', 'F1', 8.5)
+    p.rect(90, y - 2, 8, 8, CFREE); p.text(102, y - 1, 'free', 'F1', 8.5)
+    y -= 20
+    X0 = 175
+    for i, c in enumerate(CFG):
+        if c['view'] != 'Fill': continue
+        p.text(40, y - 5, c['a'], 'F1', 8)
+        p.bar(X0, y - 1, 7, CSYNC, Slot(5, K_BAR, R(1, i), 17, M_FPS))
+        p.slot(W - 40, y - 1, Slot(6, K_FPS, R(1, i)), 7.5, (0.3, 0.4, 0.6))
+        p.bar(X0, y - 9, 7, CFREE, Slot(5, K_BAR, R(0, i), 17, M_FPS))
+        p.slot(W - 40, y - 9, Slot(6, K_FPS, R(0, i)), 7.5, CFREE)
+        y -= 21
+    y -= 10
+    for t in ['Span: the rectangle as a polygon, a row at a time (the CPU, or a blit a row for the 4 planes). Pattern: the',
+              'pattern fills\' (the colour through the 16 x 16 pattern). Block: the whole rectangle in one blit a plane - X_COUNT',
+              'the groups, Y_COUNT the rows, the end masks the fringe: solid (HOP all ones, OP 15 or 0) or the pattern (HOP',
+              'halftone, OP replace; the halftone line counter steps with the rows). No source is read; the screen only in the',
+              'masked end words: the middle of each row is written and nothing else - the STE blitter\'s best case.']:
+        p.text(40, y, t, 'F1', 8.5, (0.25, 0.25, 0.3)); y -= 11.5
+    return p
+
 def page4():
     p = Page()
-    header(p, 'benchmark report: method and summary', 'how the figures were taken, what they show, and how far to trust them', 7)
+    header(p, 'benchmark report: method and summary', 'how the figures were taken, what they show, and how far to trust them', 8)
     y = H - 92
     def para(lines, y, size=8.5, c=(0.2, 0.2, 0.26)):
         for t in lines: p.text(40, y, t, 'F1', size, c); y -= 11.5
@@ -388,7 +426,7 @@ def page4():
     return p
 
 def build():
-    pages = [page1(), page2(), page3(), page_big(), page_live(), page_pattern(), page4()]
+    pages = [page1(), page2(), page3(), page_big(), page_live(), page_pattern(), page_fill(), page4()]
     N = len(pages)
     out = bytearray(); slots = []; offs = {}
     def emit(t): out.extend(t.encode('latin-1') if isinstance(t, str) else t)
@@ -464,7 +502,11 @@ bench_set:
 	tst.w	d2
 	bne.s	.skip
 	btst	#0,d4
-	beq.s	.ok
+	bne.s	.skip
+	move.w	d4,d6
+	and.w	#$ff,d6
+	cmp.w	#8,d6				; (the block fills: the blitter's)
+	blo.s	.ok
 .skip:	addq.w	#1,bcfg
 	bra.s	.again
 .ok:	move.w	d1,scene

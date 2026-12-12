@@ -13,12 +13,12 @@ script for the machine options: STE, Mega ST, plain ST). Keys:
 | Down / `-` | one line fewer |
 | Right / Left | ten more / fewer |
 | `B` | CPU -> blitter -> smudge, for the lines and the cube's outlines (no blitter: `CPU*`, the key does nothing) |
-| `C` | the lines -> the cube -> the torus -> the road |
+| `C` | the lines -> the cube -> the torus -> the road -> the full-screen fill |
 | `V` | frame sync on / off (off: each frame shown as soon as it is drawn: it tears, but shows the raw speed) |
 | `R` | the benchmark report: every view in every method, synced and free-running, about 2 minutes, then `LINES.PDF` (Esc stops it) |
 | `L` | live: the cube, torus and road worked out by the 68000 every frame (no precalculated frames), or precalculated |
 | `Z` | the cube and the torus big (near full screen: the cube as tall as the 176 rows allow, the torus near the full width) or normal |
-| `F` | the cube's / torus's / road's fill: span CPU -> span blitter -> XOR CPU -> XOR blitter (the cube: -> stencil CPU -> stencil blitter) -> pattern CPU -> pattern blitter (no blitter: the CPU ones) |
+| `F` | the cube's / torus's / road's fill: span CPU -> span blitter -> XOR CPU -> XOR blitter (the cube: -> stencil CPU -> stencil blitter) -> pattern CPU -> pattern blitter; the full-screen fill: span, pattern, block, block pattern (no blitter: the CPU ones) |
 | Esc / `Q` | quit |
 
 Status lines, e.g. `BLITTER LINES 160 VBL 2 FPS 25 FR 01234` and `PIXELS/S 123456  PLANE-PIXELS/S 0493824`: the
@@ -106,6 +106,22 @@ $80 | corners, then x word, y byte). Drawn live each frame: the sky and the gras
 the camera only turns, its tilt is fixed) by the CPU (`movem`) or the blitter (8 blits), then the polygons by the
 same four fillers as the torus (span over each other in order, or XOR a polygon at a time through the scratch
 plane), generalised to any number of corners. The road screen has its own 16-colour palette.
+
+## The full-screen fill (`C` once more)
+One rectangle, x 3-316 and rows 22-199 (`gen_fill.py`), a new colour every frame. Both edges fall inside a 16-pixel
+word - a fringe: those end words masked, so the screen is read and written there - and the middle words are whole.
+Filled by the span and pattern fills (the rectangle as a polygon, a row at a time) and by the block fills: the whole
+rectangle in one blit a plane (X_COUNT the groups, Y_COUNT the rows, the end masks the fringe), solid (HOP all ones, OP
+15 or 0) or the pattern (HOP halftone, OP replace; the halftone line counter stepping with the rows). Nothing is read
+but the masked end words: the STE blitter's best case. The Amiga's block fills read the screen for every word (C), or
+split the rectangle: the middle D only, the two fringe columns C and D.
+
+## The Falcon
+`./run.sh falcon` (or `./run.sh report falcon`) runs LINES on a Falcon030 in Hatari (Falcon TOS 4.0x: `TOS=`); on a
+real Falcon run LINES.PRG from the desktop. It uses ST low resolution through VIDEL and the same blitter registers;
+the report names the machine from the `_MCH` cookie, and LINES puts the Falcon's own video mode back when it quits
+(`VsetMode`). VIDEL takes bus cycles while it fetches the picture (in bursts, not the ST shifter's fixed slots), so the
+Falcon's blitter speed depends on the screen mode; ST low is a light one. Not yet tested on a Falcon.
 
 ## Live (`L`): no precalculation
 The same views with the maths done by the 68000 every frame, so the difference from the precalculated runs is the

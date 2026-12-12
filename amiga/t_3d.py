@@ -67,12 +67,12 @@ class P:                                              # the ST mirrors' planes: 
 
 def run(scene, fill, frame, mode=0, big=0, live=0):
     M.ww(S['live'], live); M.ww(S['lready'], 0); M.ww(S['big'], big); M.ww(S['scene'], scene); M.ww(S['fill'], fill); M.ww(S['mode'], mode); M.ww(S['buf'], 0)
-    M.ww(S['fblt'], [0, 1, 0, 1, 0, 1, 1, 0, 1, 1][fill])
+    M.ww(S['fblt'], [0, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1][fill])
     M.wl(S['drawscr'], scr0); M.mem[scr0:scr0 + 32000] = bytes(32000)
     sc = M.rl(S['scratch']); M.mem[sc:sc + 8000] = bytes(8000)
     for k in range(3): M.ww(S['cbval'] + 2 * k, 0)
-    lab = {1: 'cubef', 2: 'torf', 3: 'roadf'}[scene]; M.ww(S[lab], frame)
-    n = call({1: 'cube_frame', 2: 'torus_frame', 3: 'road_frame'}[scene])
+    lab = {1: 'cubef', 2: 'torf', 3: 'roadf', 4: 'fillf'}[scene]; M.ww(S[lab], frame)
+    n = call({1: 'cube_frame', 2: 'torus_frame', 3: 'road_frame', 4: 'fill_frame'}[scene])
     left = sum(1 for x in M.mem[sc:sc + 8000] if x)
     return M.screen(scr0), n, left
 
@@ -256,3 +256,15 @@ try:
     cv2.imwrite('/tmp/t3d_pat.png', cv2.resize(pal[np.vstack([np.hstack(pics[-15:][k:k + 3]) for k in range(0, 15, 3)])], None, fx=2, fy=2, interpolation=cv2.INTER_NEAREST))
 except Exception as e: print(e)
 print('patterns', 'OK' if okp else 'DIFFERENCES')
+
+# the full-screen fill: every fill exact against the mirrors (span: solid; the patterns: pattern_fill)
+import gen_fill as GF
+okf = True
+for f in (0, 7):
+    for fill in (0, 1, 7, 8, 10, 11, 12, 13):
+        img, n, left = run(4, fill, f)
+        rp = P(); (gen_cube.pattern_fill if fill in (7, 8, 11, 13) else gen_cube.span_fill)(rp, GF.frame(f)); rp = rp.img()
+        diff = int((img != rp).sum())
+        print('fill frame %d (colour %2d) fill %2d %8d instructions  pixels off the reference %5d' % (f, GF.colour(f), fill, n, diff))
+        if diff: okf = False
+print('full-screen fill', 'OK' if okf else 'DIFFERENCES')

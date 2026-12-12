@@ -3,8 +3,9 @@
 #   ./run.sh          STE, 1MB (blitter)
 #   ./run.sh megast   Mega ST, 1MB (blitter, no STE extras)
 #   ./run.sh st       plain ST (1MB: the program needs more than 512K), no blitter (CPU only: CPU*)
+#   ./run.sh falcon   Falcon030, 4MB, ST low resolution through VIDEL (needs a Falcon TOS 4.0x: TOS=/path/to/tos404.img)
 #   ./run.sh build    rebuild LINES.PRG first (python3 + rmac), then as ./run.sh
-#   ./run.sh report [ste|megast|st]   the benchmark report straight away (LINES.PDF, ~2 min), then Hatari quits
+#   ./run.sh report [ste|megast|st|falcon]   the benchmark report straight away (LINES.PDF, ~2 min), then Hatari quits
 #   ./run.sh trace    STE, logging every blit to trace.txt (Hatari --trace blitter: big, run it briefly)
 #   ./run.sh debug    STE, LINEST.PRG: the self-driving test (fast-forward, ~2 min, no keys needed). It steps
 #                     through CPU / blitter / smudge at 40, 160 and 255 lines and the cube's, torus's and road's 4 fills, a screenshot of each step to
@@ -14,7 +15,8 @@
 # Environment: HATARI=/path/to/hatari  TOS=/path/to/tos.img (autostart needs TOS 1.04+ or EmuTOS; without TOS=,
 # Hatari's configured TOS is used)  RMAC=/path/to/rmac  HATARI_OPTS="--zoom 2"
 # Keys in LINES: up/down (or +/-) one line more/fewer, right/left ten, B: CPU -> blitter -> smudge,
-# C: the lines / the cube / the torus / the road, F: their fill (span / XOR, CPU / blitter), V: frame sync,
+# C: the lines / the cube / the torus / the road / the full-screen fill, F: the fill (span / XOR / stencil / pattern /
+# block, CPU / blitter), Z: big, L: live, V: frame sync,
 # R: the benchmark report (LINES.PDF, ~2 min), Esc/Q quit.
 set -e
 cd "$(dirname "$0")"
@@ -61,9 +63,9 @@ report() {   # the benchmark report straight away, then Hatari quits (LINES.PDF)
   printf 'R\r\n' > LINESR.INF
   printf 'b (pc).l = $3e3ca0fe :file %s\n' "$D/report_end.ini" > "$D/report_start.ini"
   printf 'echo "=== the report written: LINES.PDF ==="\nquit 0\n' > "$D/report_end.ini"
-  case "$1" in megast) M=megast; X="";; st) M=st; X="--blitter false";; *) M=ste; X="";; esac
+  MEM=1; case "$1" in megast) M=megast; X="";; st) M=st; X="--blitter false";; falcon) M=falcon; MEM=4; X="";; *) M=ste; X="";; esac
   echo "LINES on $M: the report (about 2 minutes), then Hatari quits"
-  "$HATARI" --machine $M --memsize 1 --monitor rgb --fast-boot true ${TOS:+--tos "$TOS"} --natfeats yes $X \
+  "$HATARI" --machine $M --memsize $MEM --monitor rgb --fast-boot true ${TOS:+--tos "$TOS"} --natfeats yes $X \
        --harddrive "$PWD" --auto 'C:\LINES.PRG' --confirm-quit false --parse "$D/report_start.ini" $HATARI_OPTS \
        < /dev/null 2>&1 | tail -3
   rm -f LINESR.INF
@@ -74,8 +76,9 @@ case "${1:-}" in
   ""|ste)  run ste 1 ;;
   megast)  run megast 1 ;;
   st)      run st 1 --blitter false ;;
+  falcon)  run falcon 4 ;;
   build)   build; run ste 1 ;;
   trace)   run ste 1 --trace blitter --trace-file "$PWD/trace.txt" ;;
   debug|debug-st) debug "$1" ;;
-  *) sed -n '2,18p' "$0"; exit 1 ;;
+  *) sed -n '2,20p' "$0"; exit 1 ;;
 esac

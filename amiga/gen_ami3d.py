@@ -753,7 +753,7 @@ fill_xorf_blt:
 .done:	rts
 
 ''' % dict(TNM=gen_torus.NFR - 1, TREC=gen_torus.REC, TOFFN=gen_torus.OFF_N, TOFFF=gen_torus.OFF_F,
-           TOFFBOX=gen_torus.OFF_BOX) + xs_edge.replace('lea\tscratch,a3', 'move.l\tscratch,a3') + road_asm() + '\n' + span_routines() + '\n' + sten_asm() + '\n' + pat_asm()
+           TOFFBOX=gen_torus.OFF_BOX) + xs_edge.replace('lea\tscratch,a3', 'move.l\tscratch,a3') + road_asm() + '\n' + span_routines() + '\n' + sten_asm() + '\n' + pat_asm() + '\n' + open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fill_ami.s')).read()
 
 def pat_asm():
     return open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pat_ami.s')).read()
@@ -857,7 +857,13 @@ def data(a, words, bytes_):
     a('\t.even')
     a('filltab:\tdc.l\tfill_span_cpu,fill_span_blt,fill_xor_cpu,fill_area,fill_sten_cpu,fill_sten_blt,fill_sten_area,fill_pat_cpu,fill_pat_blt,fill_pat_area')
     words('pattab', gen_cube.PAT)
-    a('fill_isblt:\tdc.w\t0,1,0,1,0,1,1,0,1,1\t\t; (the fills that use the blitter)')
+    a('ffilltab:\tdc.l\tfill_span_cpu,fill_span_blt,0,0,0,0,0,fill_pat_cpu,fill_pat_blt,0,fill_block,fill_bpat,fill_split,fill_spat')
+    import gen_fill as GF
+    a('fillrec:\tdc.b\t0,0,1,$84')
+    a('\tdc.b\t%d,%d,%d, %d,%d,%d, %d,%d,%d, %d,%d,%d' % (GF.X0 >> 8, GF.X0 & 255, GF.Y0, GF.X1 >> 8, GF.X1 & 255, GF.Y0,
+                                                         GF.X1 >> 8, GF.X1 & 255, GF.Y1, GF.X0 >> 8, GF.X0 & 255, GF.Y1))
+    a('\t.even')
+    a('fill_isblt:\tdc.w\t0,1,0,1,0,1,1,0,1,1,1,1,1,1\t\t; (the fills that use the blitter)')
     words('stenpal', SA.PAL)
     a('tfilltab:\tdc.l\tfill_span_cpu,fill_span_blt,fill_xorf_cpu,fill_xorf_blt,0,0,0,fill_pat_cpu,fill_pat_blt,fill_pat_area')
     a('sr_kinds:\tdc.l\t' + ','.join('sr_%d' % c for c in range(16)))

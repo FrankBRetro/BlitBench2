@@ -8,8 +8,9 @@ import gen_report as G
 
 VIEWS = ['Lines', 'Cube', 'Torus', 'Road', 'Big cube', 'Big torus']
 FILLN = ['Span, CPU', 'Span, blitter', 'XOR, CPU', 'XOR / area, blitter', 'Stencil, CPU', 'Stencil, blitter',
-         'Stencil, area (A500)', 'Pattern, CPU', 'Pattern, blitter', 'Pattern, area (A500)']
-STF = {6: 7, 7: 8}                                         # (the STE's pattern fills 6, 7: the A500's 7, 8)
+         'Stencil, area (A500)', 'Pattern, CPU', 'Pattern, blitter', 'Pattern, area (A500)',
+         'Block, blitter', 'Block pattern, blitter', 'Block split (A500)', 'Block split pattern (A500)']
+STF = {6: 7, 7: 8, 8: 10, 9: 11}                           # (the STE's fill numbers 6-9: the A500's)
 def st_figures(path):
     """the STE's figures: {(view, method, lines, fill): dict(sync, free, pxs, poly)}"""
     pdf, slots = G.build()
@@ -33,7 +34,7 @@ def ami_figures(path):
     """the Amiga's: the same keys (its methods CPU / Blitter; its fill 3 the area fill)"""
     src = ''; am = {}; code = ''
     FN = {'SPANCPU': 0, 'SPANBLT': 1, 'XORCPU': 2, 'AREABLT': 3, 'STENCPU': 4, 'STENBLT': 5, 'STENAREA': 6,
-          'PATCPU': 7, 'PATBLT': 8, 'PATAREA': 9}
+          'PATCPU': 7, 'PATBLT': 8, 'PATAREA': 9, 'BLOCK': 10, 'BLOCKPAT': 11, 'SPLIT': 12, 'SPLITPAT': 13}
     for ln in open(path, encoding='latin-1'):
         p = ln.split()
         if not p: continue
@@ -45,7 +46,7 @@ def ami_figures(path):
               'BIGCUBEEHB': 'Big cube EHB', 'BIGTORUSEHB': 'Big torus EHB',
               'LINESNASTY': 'Lines nasty', 'CUBENASTY': 'Cube nasty', 'TORUSNASTY': 'Torus nasty', 'ROADNASTY': 'Road nasty',
               'BIGCUBENASTY': 'Big cube nasty', 'BIGTORUSNASTY': 'Big torus nasty'}
-        if (p[0] in ('LINES', 'CUBE', 'TORUS', 'ROAD') or p[0] in VN) and len(p) >= 9:
+        if (p[0] in ('LINES', 'CUBE', 'TORUS', 'ROAD', 'FILL') or p[0] in VN) and len(p) >= 9:
             view = VN.get(p[0], p[0].capitalize())
             meth, n = 'CPU' if p[1] == 'CPU' else 'Blitter', int(p[2])
             fill = FN.get(p[3], 0) if not view.startswith('Lines') else 0
@@ -143,6 +144,8 @@ def tests(st, am, af):
         add('Big cube, ' + FILLN[k], 'bigcube%d' % k, {m + ' edges': ('Big cube', m, 40, k) for m in ('CPU', 'Blitter', 'Smudge')} if S3 else {},
             {m + ' edges': ('Big cube', m, 40, k) for m in ('CPU', 'Blitter')})
         add('Big torus, ' + FILLN[k], 'bigtorus%d' % k, {'': ('Big torus', 'CPU', 40, k)} if S3 else {}, {'': ('Big torus', 'CPU', 40, k)})
+    for k in (0, 1, 7, 8, 10, 11, 12, 13):                 # the full-screen fill
+        add('Fill, ' + FILLN[k], 'fl%d' % k, {'': ('Fill', 'CPU', 40, k)} if k < 12 else {}, {'': ('Fill', 'CPU', 40, k)})
     for view, nf in (('Cube live', 7), ('Torus live', 4), ('Big cube live', 4), ('Big torus live', 4), ('Road live', 4)):
         base = LIVE_BASE[view]; m = 'Blitter' if 'cube' in view.lower() else 'CPU'
         for k in range(nf):
@@ -218,6 +221,13 @@ WHY = {
     'pattern9': 'Pattern, the A500\'s own: the face\'s mask by its line mode and area fill in the scratch plane, then a blit a '
                 'plane: A the mask, B the pattern plane (where the colour has the plane: D = AB + ~AC; where not, no B: D = '
                 '~AC). The STE has no equivalent.',
+    'fill': 'The full-screen fill: one rectangle, x 3-316 and rows 22-199, a new colour every frame; its left and right edges '
+            'inside a 16-pixel word (the fringe: those words masked, the screen read and written) and the middle words '
+            'whole. Span and pattern: the 3D fills on it as a polygon, a row at a time. Block: the whole rectangle in one '
+            'blit a plane. STE: X_COUNT the groups, Y_COUNT the rows, HOP all ones with OP 15 / 0 (solid) or HOP halftone '
+            '(the pattern) - nothing read but the masked end words. A500: A the end masks, C = D the screen (D = A + ~AC, '
+            'or AB + ~AC with B the pattern plane) - the screen read for every word; split: the middle words D only (or D = '
+            'B), only the two fringe columns reading the screen. The STE blitter\'s best case.',
     'live_cube': 'Live: no precalculated frames - each frame the 68000 builds the rotation matrix from a sine table '
                  '(muls), the corners (the matrix\'s columns, added and subtracted), perspective (muls, divs: 8), the '
                  'faces seen and lit; then the same drawing (the edges by the blitter). The maths: the live frame\'s time '
@@ -407,6 +417,21 @@ def analysis_pages(st, am, af, st_src, am_src, af_src, lines, notes=()):
         para('No fast-RAM figures in these results: run ./run_amiga.sh (both runs) or ./run_amiga.sh fast. The fast run '
              'boots with FASTFIRST, which puts the fast RAM first in exec\'s list (Kickstart 1.3 lists the slow RAM first, '
              'so without it AmigaDOS loads the code into the slow RAM - still on the chip bus).', T0)
+    # the full-screen fill
+    FT = {fillk(t): t for t in TT if t['kind'].startswith('fl')}
+    if FT:
+        sv, sl, av, al = None, '', None, ''
+        for k, t in FT.items():
+            v = _free(t['S'].get('')); a = _free(t['A'].get(''))
+            if v and (sv is None or v > sv): sv, sl = v, SHORTF[k] if k < 10 else FILLN[k]
+            if a and (av is None or a > av): av, al = a, SHORTF[k] if k < 10 else FILLN[k]
+        lk = [(FILLN[k], rt(_free(FT[k]['A'].get('')), _free(FT[k]['S'].get('')))) for k in (0, 1, 7, 8, 10, 11) if k in FT]
+        head('5. A full-screen fill with ragged edges - the STE blitter\'s best case: does it win?', T0)
+        para('One rectangle nearly the size of the screen, its edges inside a word: the STE\'s blitter writes the middle words '
+             'without reading anything. Best: the STE %s fps (%s), the A500 %s fps (%s): the A500 %s times the STE. Like for like '
+             '(A500 over STE): %s.%s'
+             % (fx(sv, 1), sl, fx(av, 1), al, fx(rt(av, sv)), ', '.join('%s %s' % (n, fx(r)) for n, r in lk),
+                (' The A500 in fast RAM: best %s fps.' % fx(max([_free(t['F'].get('')) or 0 for t in FT.values()]) or None, 1)) if has_f else ''), T0)
     # 5. the 6-plane display
     ER = ehb_rows()
     def ehb_mean(D, kind):
@@ -415,7 +440,7 @@ def analysis_pages(st, am, af, st_src, am_src, af_src, lines, notes=()):
     ec, eb = ehb_mean(am, 'cpu'), ehb_mean(am, 'blt')
     if ec or eb:
         efc, efb = (ehb_mean(af, 'cpu'), ehb_mean(af, 'blt')) if has_f else (None, None)
-        head('5. What does a 6-plane (extra half-brite) display cost the A500, drawing still into 4 planes?', T0)
+        head('6. What does a 6-plane (extra half-brite) display cost the A500, drawing still into 4 planes?', T0)
         para('Planes 5 and 6 switched on but blank (the same picture). In low resolution a 4-plane display\'s fetches fall '
              'in the memory slots the 68000 leaves free; planes 5 and 6 take 2 more of each 8 during the fetch of the 200 '
              'displayed lines - slots the 68000 (on the chip bus) and the blitter were using. '
@@ -429,7 +454,7 @@ def analysis_pages(st, am, af, st_src, am_src, af_src, lines, notes=()):
     nc = gm([rt(_free(am.get(k1)), _free(am.get(k0))) for _, k0, k1 in NR])
     nf = gm([rt(_free(af.get(k1)), _free(af.get(k0))) for _, k0, k1 in NR]) if has_f else None
     if nc or nf:
-        head('6. Blitter nice or nasty - and does fast RAM change which is better?', T0)
+        head('7. Blitter nice or nasty - and does fast RAM change which is better?', T0)
         para('Nice (the default, and every other test) against nasty (BLTPRI). The Hardware Reference Manual: nice lets a '
              '68000 that has waited for the chip bus have a cycle, nasty keeps the bus for the blitter. The WinUAE developer\'s '
              'findings (on EAB) say it is less simple: the blitter\'s idle cycles (in fills, line mode, and '
@@ -447,7 +472,7 @@ def analysis_pages(st, am, af, st_src, am_src, af_src, lines, notes=()):
     def bb(D): return _best(list(D.values())) if D else None
     pr = [rt(max(bb(P8[v]['A']) or 0, bb(P9[v]['A']) if v in P9 else 0) or None, bb(P8[v]['S'])) for v in P8]
     if any(pr):
-        head('7. Does the STE\'s halftone win the pattern fill?', T0)
+        head('8. Does the STE\'s halftone win the pattern fill?', T0)
         won = sum(1 for x in pr if x and x < 0.95)
         para('The STE\'s blitter fills a pattern from its halftone RAM with no source read; the A500 reads the pattern by DMA '
              '(B) as well as the screen (C). The A500\'s best pattern fill is %s times the STE\'s halftone on average: the STE '
@@ -506,7 +531,7 @@ def analysis_pages(st, am, af, st_src, am_src, af_src, lines, notes=()):
         res = {}
         def block():
             head(name, T1, 10)
-            grp = ('pattern' + kind[-1]) if kind[-1] in '789' else kind if kind.startswith('cube') else kind.rstrip('0123456')
+            grp = 'fill' if kind.startswith('fl') else ('pattern' + kind[-1]) if kind[-1] in '789' else kind if kind.startswith('cube') else kind.rstrip('0123456')
             if grp != state.get('grp'):                         # (what the test draws: once for its group)
                 para(WHY.get(grp) if grp.startswith('pattern') else (WHY.get(kind) or WHY.get(grp)), T1, 8, (0.35, 0.35, 0.42)); state['grp'] = grp
             fig = lambda who, D: '; '.join(('%s %s %s (%s)' % (who, k, _fps(_free(d)), _fps((d or {}).get('sync')))).replace('  ', ' ')
