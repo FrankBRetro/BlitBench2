@@ -13,12 +13,12 @@ script for the machine options: STE, Mega ST, plain ST). Keys:
 | Down / `-` | one line fewer |
 | Right / Left | ten more / fewer |
 | `B` | CPU -> blitter -> smudge, for the lines and the cube's outlines (no blitter: `CPU*`, the key does nothing) |
-| `C` | the lines -> the cube -> the torus -> the road -> the full-screen fill |
+| `C` | the lines -> the cube -> the torus -> the road -> the full-screen fill -> flip / zoom / rotate / shrink |
 | `V` | frame sync on / off (off: each frame shown as soon as it is drawn: it tears, but shows the raw speed) |
 | `R` | the benchmark report: every view in every method, synced and free-running, about 2 minutes, then `LINES.PDF` (Esc stops it) |
 | `L` | live: the cube, torus and road worked out by the 68000 every frame (no precalculated frames), or precalculated |
 | `Z` | the cube and the torus big (near full screen: the cube as tall as the 176 rows allow, the torus near the full width) or normal |
-| `F` | the cube's / torus's / road's fill: span CPU -> span blitter -> XOR CPU -> XOR blitter (the cube: -> stencil CPU -> stencil blitter) -> pattern CPU -> pattern blitter; the full-screen fill: span, pattern, block, block pattern (no blitter: the CPU ones) |
+| `F` | the cube's / torus's / road's fill: span CPU -> span blitter -> XOR CPU -> XOR blitter (the cube: -> stencil CPU -> stencil blitter) -> pattern CPU -> pattern blitter; the full-screen fill: span, pattern, block, block pattern; flip / zoom / rotate / shrink: each by the CPU and by smudge (no blitter: the CPU ones) |
 | Esc / `Q` | quit |
 
 Status lines, e.g. `BLITTER LINES 160 VBL 2 FPS 25 FR 01234` and `PIXELS/S 123456  PLANE-PIXELS/S 0493824`: the
@@ -115,6 +115,24 @@ rectangle in one blit a plane (X_COUNT the groups, Y_COUNT the rows, the end mas
 15 or 0) or the pattern (HOP halftone, OP replace; the halftone line counter stepping with the rows). Nothing is read
 but the masked end words: the STE blitter's best case. The Amiga's block fills read the screen for every word (C), or
 split the rectangle: the middle D only, the two fringe columns C and D.
+
+## Flip, zoom, rotate, shrink (`C` once more)
+An image (the stencils' six in turn, `gen_img.py`) redrawn every frame: flipped left to right (192 x 168), a 96 x 84
+part zoomed 2x both ways, a 128 x 128 part rotated 90 degrees clockwise, the whole image shrunk to half (every other
+pixel). Each by the CPU (byte tables for flip, zoom and shrink; for the rotation the bits shifted out of 16 source rows
+into 4 destination rows' registers with add / addx) and by the blitter in **smudge** mode: HOP halftone, the halftone
+line chosen by the skewed source word's low 4 bits - a 16-word table lookup of 4 source pixels for every destination
+word, the halftone RAM the table:
+- flip: 4 passes a plane, a nibble each (skew 0, 4, 8, 12), its 4 pixels reversed into the mirrored place, the
+  destination right to left (DST_XINC -8); the first pass replaces, the rest OR;
+- zoom: 2 nibbles to each byte (each pixel doubled), the even and the odd destination words from the source word's
+  halves, every other row then the rows between: 8 passes a plane;
+- rotate: a source word's pixels all go to different destination rows, so each pass puts one bit into each word - a
+  pass for each of the 16 source columns and 16 source rows, all 8 x 8 blocks of the part in one blit (X along the
+  blocks, 16 rows down a step; Y down them): 256 passes a plane, the table (one bit, shifted to its row) built for each;
+- shrink: 2 pixels of a nibble a pass into the half of a word, every other source group and row: 8 passes a plane.
+The Amiga has no table lookup in its blitter: AMILINES runs the same four by its CPU, and the rotation also by its
+blitter - the Hardware Reference Manual's RotateBits (line mode, a source word as the line's texture).
 
 ## The Falcon
 `./run.sh falcon` (or `./run.sh report falcon`) runs LINES on a Falcon030 in Hatari (Falcon TOS 4.0x: `TOS=`); on a

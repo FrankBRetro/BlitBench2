@@ -100,7 +100,7 @@ class ABlitter:
         for i in range(length):
             a = 0x8000 >> x
             if sing and dotted: a = 0
-            tb = (tex >> (15 - ((tsh + i) & 15))) & 1
+            tb = (tex >> ((tsh - i) & 15)) & 1        # (BSH: the texture's start bit, 0 the least significant - the HRM)
             c = m.rw(addr)
             d = minterm(lf, a, 0xffff if tb else 0, c)
             m.ww(daddr if i == 0 else addr, d); s.words += 1

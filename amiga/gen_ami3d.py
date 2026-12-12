@@ -753,7 +753,98 @@ fill_xorf_blt:
 .done:	rts
 
 ''' % dict(TNM=gen_torus.NFR - 1, TREC=gen_torus.REC, TOFFN=gen_torus.OFF_N, TOFFF=gen_torus.OFF_F,
-           TOFFBOX=gen_torus.OFF_BOX) + xs_edge.replace('lea\tscratch,a3', 'move.l\tscratch,a3') + road_asm() + '\n' + span_routines() + '\n' + sten_asm() + '\n' + pat_asm() + '\n' + open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fill_ami.s')).read()
+           TOFFBOX=gen_torus.OFF_BOX) + xs_edge.replace('lea\tscratch,a3', 'move.l\tscratch,a3') + road_asm() + '\n' + span_routines() + '\n' + sten_asm() + '\n' + pat_asm() + '\n' + open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fill_ami.s')).read() + '\n' + img_asm()
+
+def img_asm():
+    import gen_img as GI
+    return (r''';;; ---- flip, zoom, rotate (../gen_img.py): the image of the frame (the chip copy of the stencils' images; a row
+;;;      the 4 planes' 24 bytes in turn), the CPU's (the same code as the STE's, this layout)
+img_frame:
+	move.w	imgf,d0
+	addq.w	#1,imgf
+	cmp.w	#%d,imgf
+	blo.s	.w
+	clr.w	imgf
+.w:	move.w	d0,imgcur
+	clr.w	objn
+	move.w	fill,d0
+	add.w	d0,d0
+	add.w	d0,d0
+	lea	imgtab,a0
+	move.l	0(a0,d0.w),a0
+	jmp	(a0)
+img_src:
+	move.w	imgcur,d0
+	mulu	#%d,d0
+	move.l	stenchip,a0
+	add.l	d0,a0
+	rts
+''' % (GI.NFR, SA.W // 2 * SA.H)) + GI.cpu_asm('', 2, 24, 2, 40, '\tbsr\timg_src') + r'''
+;;; rotate by the blitter: the Hardware Reference Manual's RotateBits - line mode, a vertical line of 16 pixels down
+;;; 16 destination rows, its texture (BLTBDAT) a source word: each pixel the word's next bit (BSH 15), set or cleared in
+;;; the column ASH (D = AB + ~AC). A source word a blit: its 16 pixels into 16 destination words at once; the line's
+;;; C / D pointers go on down, so the 8 blocks of a block row follow one another (a row of the 8 x 8 blocks of 16 x 16)
+rot_blt:
+	bsr	img_src
+	add.l	#%(RSRC)d,a0			; the part's first word (plane 0)
+	move.l	drawscr,a1
+	add.l	#%(RDST)d,a1			; the destination's row 0, last group (plane 0)
+	lea	CUSTOM,a5
+	lea	BLTBDAT(a5),a3
+	lea	BLTSIZE(a5),a4
+.bw:	btst	#6,DMACONR(a5)
+	bne.s	.bw
+	move.w	#-60,BLTAMOD(a5)		; line mode: 4Y - 4X (Y 0, X 15)
+	clr.w	BLTBMOD(a5)			; 4Y
+	move.w	#ROW,BLTCMOD(a5)		; the bitmap's width
+	move.w	#ROW,BLTDMOD(a5)
+	move.w	#$f049,BLTCON1(a5)		; BSH 15, SIGN, LINE
+	move.w	#$8000,BLTADAT(a5)
+	moveq	#-1,d0
+	move.w	d0,BLTAFWM(a5)
+	move.w	d0,BLTALWM(a5)
+	moveq	#3,d7				; the planes
+.p:	moveq	#0,d6				; by: the block rows
+.by:	moveq	#0,d5				; r: the source row in the block (the destination column 15 - r)
+.r:	move.l	a0,a2				; the source word: (block row by, row r, plane), block 0
+	move.w	d6,d0
+	mulu	#16*96,d0
+	add.l	d0,a2
+	move.w	d5,d0
+	mulu	#96,d0
+	add.l	d0,a2
+	move.l	a1,a6				; the destination: column group 7 - by, row 0
+	move.w	d6,d0
+	add.w	d0,d0
+	sub.w	d0,a6
+	moveq	#15,d0				; ASH: the column 15 - r
+	sub.w	d5,d0
+	ror.w	#4,d0
+	or.w	#$0bca,d0			; USEA, USEC, USED, D = AB + ~AC
+.w1:	btst	#6,DMACONR(a5)
+	bne.s	.w1
+	move.w	d0,BLTCON0(a5)
+	move.l	#-30,BLTAPT(a5)			; 4Y - 2X
+	move.l	a6,BLTCPT(a5)
+	move.l	a6,BLTDPT(a5)
+	moveq	#%(RB)d-1,d4			; the blocks along: one blit each
+.bx:	move.w	(a2)+,d1
+.w2:	btst	#6,DMACONR(a5)
+	bne.s	.w2
+	move.w	d1,(a3)				; the texture: the source word
+	move.w	#$0402,(a4)			; 16 rows, width 2: go
+	dbra	d4,.bx
+	addq.w	#1,d5
+	cmp.w	#16,d5
+	blo.s	.r
+	addq.w	#1,d6
+	cmp.w	#%(RB)d,d6
+	blo.s	.by
+	lea	24(a0),a0			; the next plane
+	lea	40(a1),a1
+	dbra	d7,.p
+	bra	blt_fix
+''' % dict(RSRC=GI.RY0 * 96 + GI.RX0 // 16 * 2, RDST=GI.RDY * 160 + (GI.RDX // 16 + GI.RN // 16 - 1) * 2, RB=GI.RN // 16)
 
 def pat_asm():
     return open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pat_ami.s')).read()
@@ -857,6 +948,10 @@ def data(a, words, bytes_):
     a('\t.even')
     a('filltab:\tdc.l\tfill_span_cpu,fill_span_blt,fill_xor_cpu,fill_area,fill_sten_cpu,fill_sten_blt,fill_sten_area,fill_pat_cpu,fill_pat_blt,fill_pat_area')
     words('pattab', gen_cube.PAT)
+    import gen_img as GI
+    a('imgtab:\tdc.l\tflip_cpu,0,zoom_cpu,0,rot_cpu,rot_blt,shrink_cpu,0')
+    GI.tables(words, lambda name, v, per=16: (a(name + ':'), [a('\tdc.b\t' + ','.join(str(x) for x in v[i:i + per])) for i in range(0, len(v), per)]))
+    a('\t.even')
     a('ffilltab:\tdc.l\tfill_span_cpu,fill_span_blt,0,0,0,0,0,fill_pat_cpu,fill_pat_blt,0,fill_block,fill_bpat,fill_split,fill_spat')
     import gen_fill as GF
     a('fillrec:\tdc.b\t0,0,1,$84')

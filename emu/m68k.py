@@ -409,6 +409,14 @@ class Machine:
             q, rem = divmod(s.D[r], b)
             if q > M16: s.V = 1; s.C = 0; return
             s.D[r] = (rem << 16) | q; s.nz(q, 2); s.V = s.C = 0; return
+        if hi in (9, 13) and (op & 0x0130) == 0x0100 and (op >> 6) & 3 != 3 and (op >> 3) & 7 == 0:   # addx / subx Dy,Dx
+            size = [1, 2, 4][(op >> 6) & 3]; rx, ry = (op >> 9) & 7, op & 7; m = SZ[size]
+            a, b = s.D[rx] & m, s.D[ry] & m
+            if hi == 13: r = a + b + s.X; c = r > m; v = ((~(a ^ b)) & (a ^ r)) & SIGN[size]
+            else: r = a - b - s.X; c = r < 0; v = ((a ^ b) & (a ^ r)) & SIGN[size]
+            r &= m; s.X = s.C = 1 if c else 0; s.V = 1 if v else 0; s.N = 1 if r & SIGN[size] else 0
+            if r: s.Z = 0
+            s.D[rx] = (s.D[rx] & ~m & M32) | r; return
         if hi in (8, 9, 11, 12, 13):                                   # or sub cmp/eor and add (+ a variants)
             r = (op >> 9) & 7; opm = (op >> 6) & 7; mode, reg = (op >> 3) & 7, op & 7
             if opm in (3, 7) and hi in (9, 11, 13):                    # suba / cmpa / adda

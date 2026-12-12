@@ -80,6 +80,8 @@ for f in range(4): CFG.append((1, 1, 40, f | 0x500))
 for f in range(4): CFG.append((2, 0, 40, f | 0x500))
 # the blitter's fills again with the blitter nasty (BLTPRI): a waiting 68000 no longer gets every 4th cycle (fill high
 # byte 8) - nice (the default, every other test) against nasty, with the code in chip / slow and in fast RAM
+# flip, zoom, rotate (../gen_img.py): the CPU's (the A500's blitter has no table lookup like the STE's smudge)
+for f in (0, 2, 4, 5, 6): CFG.append((5, 0, 40, f))   # (5: rotate by the blitter - the HRM's RotateBits)
 # the full-screen fill (../gen_fill.py): the spans, the patterns, the blocks (10, 11: a blit a plane; 12, 13: split)
 for f in (0, 1, 7, 8, 10, 11, 12, 13): CFG.append((4, 0, 40, f))
 for n in (40, 160, 255): CFG.append((0, 1, n, 0x800))
@@ -468,6 +470,7 @@ runcfg:	move.w	bcfg,d0
 	clr.w	torf
 	clr.w	roadf
 	clr.w	fillf
+	clr.w	imgf
 	clr.w	tick				; the motion from its start, the history refilled
 	clr.w	head
 	move.w	#MAXN-1,d7
@@ -553,7 +556,11 @@ frame:	bsr	step_motion
 	beq.s	.torus
 	subq.w	#1,d0
 	beq.s	.road
-	bsr	fill_frame			; the full-screen fill
+	subq.w	#1,d0
+	beq.s	.fill
+	bsr	img_frame			; flip, zoom, rotate
+	bra.s	.poly
+.fill:	bsr	fill_frame			; the full-screen fill
 	bra.s	.poly
 .road:	bsr	road_frame
 	bra.s	.poly
@@ -748,9 +755,11 @@ set_palette:
 	subq.w	#4,d0
 	cmp.w	#3,d0
 	bhs.s	.hue
-	lea	stenpal,a0			; the cube's stencils: their images' 16 colours
+.sp:	lea	stenpal,a0			; the cube's stencils: their images' 16 colours
 	bra.s	.p16
-.rd:	cmp.w	#3,scene
+.rd:	cmp.w	#5,scene
+	beq.s	.sp				; (flip / zoom / rotate: the images' colours)
+	cmp.w	#3,scene
 	bne.s	.hue
 	lea	roadpal,a0			; the road: its own 16 colours
 .p16:
@@ -1046,8 +1055,12 @@ results:
 	add.w	d0,a2
 	move.w	(a2),d0				; the view
 	cmp.w	#4,d0
-	bne.s	.v0
+	bne.s	.v5
 	moveq	#23,d0				; (the full-screen fill)
+	bra.s	.v4
+.v5:	cmp.w	#5,d0
+	bne.s	.v0
+	moveq	#24,d0				; (flip, zoom, rotate)
 	bra.s	.v4
 .v0:	btst	#0,6(a2)
 	beq.s	.v
@@ -1192,6 +1205,7 @@ t_views:	dc.b	'LINES ',0,0,0,0,0,0,0,0,0,0,'CUBE ',0,0,0,0,0,0,0,0,0,0,0
 		dc.b	'TORUSNASTY ',0,0,0,0,0,'ROADNASTY ',0,0,0,0,0,0
 		dc.b	'BIGCUBENASTY ',0,0,0,'BIGTORUSNASTY ',0,0
 		dc.b	'FILL ',0,0,0,0,0,0,0,0,0,0,0
+		dc.b	'IMAGE ',0,0,0,0,0,0,0,0,0,0
 t_fills:	dc.b	' SPANCPU',0,0,0,0,0,0,0,0
 		dc.b	' SPANBLT',0,0,0,0,0,0,0,0
 		dc.b	' XORCPU',0,0,0,0,0,0,0,0,0
@@ -1243,7 +1257,7 @@ for name, n in [('execbase', 4), ('dosbase', 4), ('gfxbase', 4), ('mem', 4), ('o
                 ('oldintena', 2), ('olddma', 2), ('vblcnt', 4), ('v0', 4), ('frames', 4), ('pxall', 4), ('outlen', 4),
                 ('drawscr', 4), ('bcfg', 2), ('nosync', 2), ('scene', 2), ('mode', 2), ('nlines', 2), ('tick', 2),
                 ('head', 2), ('buf', 2), ('pend', 2), ('shown', 2), ('hcount', 6), ('hhead', 6), ('pyall', 4), ('fill', 2), ('swq', 2), ('lready', 2),
-                ('scratch', 4), ('colblk', 4), ('spcol', 4), ('patblk', 4), ('patpl', 4), ('zplanes', 4), ('ehb', 2), ('nasty', 2), ('fillf', 2), ('patend', 4), ('sppat', 2), ('ptab', 256)]:
+                ('scratch', 4), ('colblk', 4), ('spcol', 4), ('patblk', 4), ('patpl', 4), ('zplanes', 4), ('ehb', 2), ('nasty', 2), ('fillf', 2), ('imgf', 2), ('imgcur', 2), ('patend', 4), ('sppat', 2), ('ptab', 256)]:
     a('%s:\tdcb.b\t%d,0' % (name, n))
 a('\t.even')
 a('ring:\tdcb.b\t512*8,0')

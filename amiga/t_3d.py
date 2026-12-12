@@ -71,8 +71,8 @@ def run(scene, fill, frame, mode=0, big=0, live=0):
     M.wl(S['drawscr'], scr0); M.mem[scr0:scr0 + 32000] = bytes(32000)
     sc = M.rl(S['scratch']); M.mem[sc:sc + 8000] = bytes(8000)
     for k in range(3): M.ww(S['cbval'] + 2 * k, 0)
-    lab = {1: 'cubef', 2: 'torf', 3: 'roadf', 4: 'fillf'}[scene]; M.ww(S[lab], frame)
-    n = call({1: 'cube_frame', 2: 'torus_frame', 3: 'road_frame', 4: 'fill_frame'}[scene])
+    lab = {1: 'cubef', 2: 'torf', 3: 'roadf', 4: 'fillf', 5: 'imgf'}[scene]; M.ww(S[lab], frame)
+    n = call({1: 'cube_frame', 2: 'torus_frame', 3: 'road_frame', 4: 'fill_frame', 5: 'img_frame'}[scene])
     left = sum(1 for x in M.mem[sc:sc + 8000] if x)
     return M.screen(scr0), n, left
 
@@ -268,3 +268,15 @@ for f in (0, 7):
         print('fill frame %d (colour %2d) fill %2d %8d instructions  pixels off the reference %5d' % (f, GF.colour(f), fill, n, diff))
         if diff: okf = False
 print('full-screen fill', 'OK' if okf else 'DIFFERENCES')
+
+# flip, zoom, rotate (the CPU's): exact against gen_img's mirror
+import gen_img as GI
+oki = True
+for f in (0, 3):
+    for fill in (0, 2, 4, 5, 6):
+        img, n, left = run(5, fill, f)
+        ref = GI.screen(fill, f)
+        diff = int((img != ref).sum())
+        print('image %d %-16s %9d instructions  pixels off the reference %5d' % (f, GI.NAMES[fill], n, diff))
+        if diff: oki = False
+print('flip zoom rotate', 'OK' if oki else 'DIFFERENCES')

@@ -20,6 +20,8 @@ for f in PF:                                               # the same cube and t
 for f in PF: CFG.append(dict(scene=2, mode=0, n=40, fill=f, big=1, view='Big torus', a=FILLS[f], b=''))
 FF = (0, 1, 6, 7, 8, 9)                                     # the full-screen fill: spans, patterns, blocks (a blit a plane)
 for f in FF: CFG.append(dict(scene=4, mode=0, n=40, fill=f, view='Fill', a=FILLS[f], b=''))
+import gen_img                                              # flip, zoom, rotate: the CPU and the blitter's smudge
+for f in range(8): CFG.append(dict(scene=5, mode=0, n=40, fill=f, view='Image', a=gen_img.NAMES[f], b=''))
 LIVE = ('Cube live', 'Torus live', 'Big cube live', 'Big torus live', 'Road live')    # no precalculation: the 68000's maths every frame
 for f in range(6): CFG.append(dict(scene=1, mode=1, n=40, fill=f, live=1, view='Cube live', a=FILLS[f], b=METH[1]))
 for f in range(4): CFG.append(dict(scene=2, mode=0, n=40, fill=f, live=1, view='Torus live', a=FILLS[f], b=''))
@@ -328,7 +330,7 @@ def page_pattern():
 
 def page_fill():
     p = Page()
-    header(p, 'benchmark report: full-screen fill', 'one rectangle, x 3-316, rows 22-199: the end words masked (the fringe), the middle words whole', 7)
+    header(p, 'benchmark report: fill, flip, zoom, rotate', 'the full-screen fill with its fringe; an image flipped, zoomed and rotated', 7)
     y = H - 96
     p.text(40, y, 'The full-screen fill: a new colour every frame', 'F2', 11); y -= 20
     cols = [('Fill', 46, 'l'), ('FPS sync', 250, 'r'), ('FPS free', 320, 'r'), ('free/sync', 390, 'r'), ('vs span CPU', 470, 'r')]
@@ -358,6 +360,23 @@ def page_fill():
               'the groups, Y_COUNT the rows, the end masks the fringe: solid (HOP all ones, OP 15 or 0) or the pattern (HOP',
               'halftone, OP replace; the halftone line counter steps with the rows). No source is read; the screen only in the',
               'masked end words: the middle of each row is written and nothing else - the STE blitter\'s best case.']:
+        p.text(40, y, t, 'F1', 8.5, (0.25, 0.25, 0.3)); y -= 11.5
+    y -= 14
+    p.text(40, y, 'Flip, zoom 2x, rotate 90, shrink 1/2: the CPU against the blitter\'s smudge', 'F2', 11); y -= 18
+    for i, c in enumerate(CFG):
+        if c['view'] != 'Image': continue
+        p.text(40, y - 5, c['a'], 'F1', 8)
+        p.bar(X0, y - 1, 7, CSYNC, Slot(5, K_BAR, R(1, i), 18, M_FPS))
+        p.slot(W - 40, y - 1, Slot(6, K_FPS, R(1, i)), 7.5, (0.3, 0.4, 0.6))
+        p.bar(X0, y - 9, 7, CFREE, Slot(5, K_BAR, R(0, i), 18, M_FPS))
+        p.slot(W - 40, y - 9, Slot(6, K_FPS, R(0, i)), 7.5, CFREE)
+        y -= 21
+    y -= 6
+    for t in ['Smudge: HOP halftone, the halftone line the skewed source word\'s low 4 bits - a 16-word table lookup of 4 source',
+              'pixels for every destination word. Flip (192 x 168): 4 passes a plane, a nibble each, right to left. Zoom (96 x 84',
+              'to 192 x 168): 2 nibbles to each byte, the even and odd words, every row twice. Rotate (128 x 128): one bit a word a',
+              'pass - 256 passes a plane. Shrink (192 x 168 to 96 x 84, every other pixel): 2 pixels of a nibble a pass, 8 passes.',
+              'The CPU: byte tables (flip, zoom, shrink), bits shifted through registers (rotate).']:
         p.text(40, y, t, 'F1', 8.5, (0.25, 0.25, 0.3)); y -= 11.5
     return p
 

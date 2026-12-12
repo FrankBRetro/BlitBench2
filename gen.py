@@ -11,6 +11,7 @@ from gen_cube import cube_asm, cube_data, BSS as CUBE_BSS
 from gen_torus import torus_asm, torus_data, BSS as TORUS_BSS
 from gen_road import road_asm, road_data, BSS as ROAD_BSS
 from gen_fill import fill_asm, fill_data, BSS as FILL_BSS
+import gen_img
 from gen_report import report_asm, report_data, BSS as REPORT_BSS
 
 steep, ntab, shr, shp = tables()
@@ -190,7 +191,11 @@ main:
 	beq.s	.torus
 	subq.w	#1,d0
 	beq.s	.road
-	bsr	fill_frame			; the full-screen fill
+	subq.w	#1,d0
+	beq.s	.fill
+	bsr	img_frame			; flip, zoom, rotate
+	bra.s	.st
+.fill:	bsr	fill_frame			; the full-screen fill
 	bra.s	.st
 .road:	bsr	road_frame			; the road screen
 	bra.s	.st
@@ -419,7 +424,7 @@ restore_vec:
 	dbra	d1,.r1
 	move.l	(a1),$2c.w
 .rv:	rts
-NSTEPS	equ	49
+NSTEPS	equ	57
 ;;; method, lines, screen, fill
 autotab:	dc.w	0,40,0,0, 0,160,0,0, 1,40,0,0, 1,160,0,0, 2,40,0,0, 2,160,0,0, 1,255,0,0, 2,255,0,0, 0,255,0,0
 	dc.w	0,40,1,0, 1,40,1,1, 0,40,1,2, 2,40,1,3, 2,40,1,1
@@ -430,6 +435,7 @@ autotab:	dc.w	0,40,0,0, 0,160,0,0, 1,40,0,0, 1,160,0,0, 2,40,0,0, 2,160,0,0, 1,2
 	dc.w	1,40,1,$200, 0,40,1,$205, 1,40,1,$303, 0,40,2,$201, 1,40,2,$302, 0,40,3,$200, 1,40,3,$203	; (live: no precalculated frames)
 	dc.w	0,40,1,6, 1,40,1,7, 0,40,2,6, 1,40,2,7, 1,40,3,7, 2,40,1,$107	; (the patterns)
 	dc.w	0,40,4,0, 0,40,4,1, 0,40,4,6, 0,40,4,7, 0,40,4,8, 0,40,4,9	; (the full-screen fill)
+	dc.w	0,40,5,0, 0,40,5,1, 0,40,5,2, 0,40,5,3, 0,40,5,4, 0,40,5,5, 0,40,5,6, 0,40,5,7	; (flip, zoom, rotate, shrink)
 	.endif
 
 ;;; ---- keys (BIOS: Bconstat / Bconin on the console)
@@ -512,14 +518,20 @@ keys:
 	bsr	blt_init			; (HOP back to source)
 	bsr	clear_both			; (the two methods round some pixels differently: start clean)
 	bra	keys
-.scene:	move.w	scene,d0			; the lines -> the cube -> the torus -> the road -> the full-screen fill
+.scene:	move.w	scene,d0			; the lines -> the cube -> the torus -> the road -> the full-screen fill -> flip / zoom / rotate
 	addq.w	#1,d0
-	cmp.w	#5,d0
+	cmp.w	#6,d0
 	blo.s	.sc
 	moveq	#0,d0
 .sc:	move.w	d0,scene
 	move.w	fill,d1
-	cmp.w	#4,d0
+	cmp.w	#5,d0
+	bne.s	.s4
+	cmp.w	#8,d1				; (flip / zoom / rotate / shrink: their 8)
+	blo.s	.sf
+	clr.w	fill
+	bra.s	.sf
+.s4:	cmp.w	#4,d0
 	bne.s	.s3
 	cmp.w	#2,d1				; (the fill screen: no XOR or stencil fills)
 	blo.s	.sf
@@ -547,7 +559,13 @@ keys:
 	bne.s	.f1
 	moveq	#1,d1
 .f1:	addq.w	#1,d0
-	cmp.w	#4,scene			; the fill screen: span, pattern, block (no XOR, no stencils)
+	cmp.w	#5,scene			; flip / zoom / rotate / shrink: CPU, smudge each
+	bne.s	.f6
+	cmp.w	#8,d0
+	blo.s	.f4
+	moveq	#0,d0
+	bra.s	.f4
+.f6:	cmp.w	#4,scene			; the fill screen: span, pattern, block (no XOR, no stencils)
 	bne.s	.f0
 	cmp.w	#2,d0
 	bne.s	.f5
@@ -742,9 +760,11 @@ set_palette:
 	subq.w	#4,d0
 	cmp.w	#2,d0
 	bhs.s	.hue
-	lea	stenpal,a0			; the cube's stencils: their images' colours
+.sp:	lea	stenpal,a0			; the cube's stencils: their images' colours
 	bra.s	.p16
-.rd:	cmp.w	#3,scene
+.rd:	cmp.w	#5,scene
+	beq.s	.sp				; (flip / zoom / rotate: the images' colours)
+	cmp.w	#3,scene
 	bne.s	.hue
 	lea	roadpal,a0			; the road: its own colours
 .p16:
@@ -900,6 +920,7 @@ import gen_live_road
 a(gen_live_road.asm())                              # the live road
 a(road_asm())
 a(fill_asm())
+a(gen_img.st_asm())
 a(report_asm())
 
 # ---------------------------------------------------------------- the status line
@@ -913,7 +934,9 @@ draw_status:
 	beq	torus_status
 	subq.w	#1,d0
 	beq	road_status
-	bra	fill_status
+	subq.w	#1,d0
+	beq	fill_status
+	bra	img_status
 .ln:
 	lea	stline,a0			; build the text
 	lea	txt_cpu,a1
@@ -1070,6 +1093,7 @@ gen_live.data(a, words)
 gen_live_road.data(a, words)
 ROAD_FRAMES = road_data(a, words, bytes_)
 fill_data(a, words, bytes_)
+gen_img.st_data(a, words, bytes_)
 REPORT = report_data(a, words, bytes_)
 a('shaltab:')
 for q in range(Q + 1):
@@ -1116,7 +1140,7 @@ pxs:	ds.l	1				; pixels a second
 shk16:	ds.l	1
 shx1:	ds.w	1
 oldvec:	ds.l	9
-'''+BLT_BSS+CUBE_BSS+TORUS_BSS+ROAD_BSS+FILL_BSS+REPORT_BSS+'''ring:	ds.w	512*4
+'''+BLT_BSS+CUBE_BSS+TORUS_BSS+ROAD_BSS+FILL_BSS+gen_img.ST_BSS+REPORT_BSS+'''ring:	ds.w	512*4
 	ds.l	256
 mystack:	ds.l	1
 screens:	ds.b	32000+256

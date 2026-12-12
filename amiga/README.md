@@ -26,6 +26,11 @@ Everything LINES measures on the STE, less smudge (the Amiga has no halftone):
   screen: D = A + ~AC, or AB + ~AC with the pattern plane as B: the screen read for every word), and split (the
   middle words D only, or D = B, nothing of the screen read; the two fringe columns C and D) - against the STE's
   block fill, which reads nothing but the masked end words.
+- **Flip, zoom, rotate, shrink** (`../gen_img.py`): the stencils' images flipped, zoomed 2x, rotated 90 degrees and
+  shrunk to half by the CPU (the STE's code in this layout) - against the STE's CPU and its blitter's smudge mode,
+  which the A500's blitter has no equivalent of. The rotation also by the blitter: the Hardware Reference Manual's
+  RotateBits (page 199) - line mode, a vertical line of 16 pixels whose texture (BLTBDAT, BSH 15) is a source word, so
+  each blit puts a source word's 16 pixels into 16 destination words.
 - **Live** (no precalculation): the cube (its 7 fills), the torus, the big cube, the big torus and the road with the
   68000 working every frame out - the STE's very code (`../gen_live.py`, `../gen_live_road.py`): the matrices from a
   sine table, the corners turned and projected, faces culled, lit and sorted; the road the complex case (the camera
@@ -36,12 +41,13 @@ Everything LINES measures on the STE, less smudge (the Amiga has no halftone):
 4 fills) is run again with a 6-plane display: BPLCON0 $6200 (extra half-brite), planes 5 and 6 pointing at a blank
 buffer in chip RAM - the same picture, the drawing still into the 4 interleaved planes - so the only difference is the
 two extra planes' DMA. In both runs (chip / slow and fast RAM): what the lost memory slots cost the 68000 and the
-blitter. The comparison's first page answers it and a page lists every pair.
+blitter. The comparison's first page answers it, a page lists every pair, and a graph for each sets the STE, the A500
+with 4 planes and with 6, in chip / slow and in fast RAM side by side.
 
 **Blitter nice against nasty.** The blitter fills (and the blitter lines) run again with BLTPRI set: nice (every other
 test) lets a 68000 that has waited for the chip bus have every 4th cycle; nasty keeps the bus for the blitter. Both runs,
 so it shows whether code in fast RAM - needing the chip bus only for the screen and the registers - changes which is
-better.
+better. A graph for each sets the STE (the baseline) beside the A500 nice and nasty, in chip / slow and in fast RAM.
 
 **FASTFIRST.** Kickstart 1.3 puts the A500's slow RAM ($C00000, on the chip bus) ahead of Zorro II fast RAM in exec's
 memory list, so AmigaDOS would load AMILINES into the slow RAM even with fast RAM fitted (as Workbench 1.3's
