@@ -8,3 +8,14 @@ emu/linest_*.s
 emu/linest_*.lst
 dbg/
 _to_delete/
+amiga/kick/
+amiga/run/c/
+amiga/run/l/
+amiga/run/libs/
+amiga/run/devs/
+amiga/run_chip/
+amiga/run_fast/
+*.uaem
+*.tgz
+LINESR.INF
+LINESS.INF

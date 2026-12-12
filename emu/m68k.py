@@ -97,11 +97,11 @@ class Blitter:
 
 
 class Machine:
-    RAM = 0x100000                                    # 1 MB
+    RAM = 0x400000                                    # 4 MB (LINES needs more than 1 MB since the shaded fills)
     def __init__(s, ramsize=RAM, blitter=True):
         s.ramsize = ramsize; s.mem = bytearray(ramsize); s.blt = Blitter(s) if blitter else None
         s.D = [0] * 8; s.A = [0] * 8; s.pc = 0; s.X = s.N = s.Z = s.V = s.C = 0
-        s.palette = [0] * 16; s.vbase = 0; s.phys = 0xf8000
+        s.palette = [0] * 16; s.vbase = 0; s.phys = ramsize - 0x8000
         s.icount = 0; s.vbls = 0; s.next_vbl = 20000; s.keys = []; s.hist = []
         s.writes_out = []
     # ---------------------------------------------------------------- memory
@@ -170,7 +170,7 @@ class Machine:
         s.wl(bp + 8, text); s.wl(bp + 0xc, tl); s.wl(bp + 0x10, text + tl); s.wl(bp + 0x14, dl)
         s.wl(bp + 0x18, text + tl + dl); s.wl(bp + 0x1c, bl)
         s.text = text; s.bss_end = text + tl + dl + bl
-        assert s.bss_end < 0xf0000
+        assert s.bss_end < s.phys - 0x8000
         s.A[7] = 0x1f000; s.wl(s.A[7] + 4, bp); s.pc = text
         # line-A: a font header for the 8x8 font; data: a simple test pattern font
         s.fonthdr = 0x1000; s.fontdat = 0x1200
@@ -486,7 +486,9 @@ class Machine:
             elif fn == 0x3e: s.fh.close(); s.D[0] = 0      # Fclose
             elif fn == 0x2a: s.D[0] = ((2026 - 1980) << 9) | (12 << 5) | 11   # Tgetdate
             elif fn == 0x2c: s.D[0] = (14 << 11) | (41 << 5)                   # Tgettime
-            elif fn == 0x4e: s.D[0] = 0xffffffdf                               # Fsfirst: not found (-33)
+            elif fn == 0x4e:                                                   # Fsfirst: not found (-33), but the files in s.files
+                nm = bytes(s.mem[s.rl(s.A[7] + 2):s.rl(s.A[7] + 2) + 32]).split(b'\0')[0].decode('latin-1')
+                s.D[0] = 0 if nm in getattr(s, 'files', ()) else 0xffffffdf
             else: raise CPUException('GEMDOS %d' % fn)
         elif n == 13:
             if fn == 1: s.D[0] = 0xffffffff if s.keys and s.keys[0][0] <= s.frames() else 0

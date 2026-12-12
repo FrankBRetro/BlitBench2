@@ -1,5 +1,5 @@
 """The blitter lines for gen.py (v2): the registers written through a2-a6, 32-row steep blocks, erasing all 4
-planes in one blit (X_COUNT 4). (C) 2026 The Blitter Syndicate"""
+planes in one blit (X_COUNT 4). (C) 2026 Francis C Bullen"""
 from model import tables2, HALF, QS, RS, F
 
 STEEP_ROW_BYTES = (RS + 1) * 2            # a pattern: its leading 0, then RS rows

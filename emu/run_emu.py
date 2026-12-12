@@ -13,7 +13,12 @@ T = model.tables(); ST = model.smudge_tables(); T2 = model.tables2()
 import gen_cube, gen_torus, gen_road
 CF = gen_cube.frames(); TF = gen_torus.frames(); RF = gen_road.frames()
 CFB = gen_cube.frames(big=True); TFB = gen_torus.frames(big=True)
-import gen_live, gen_live_road, gen_fill, gen_img
+import gen_live, gen_live_road, gen_fill, gen_img, gen_shade
+SHL = {}
+def shlev(kind, big):
+    k = (kind, big)
+    if k not in SHL: SHL[k] = {'c': gen_shade.cube_levels, 't': gen_shade.torus_levels}[kind](big)
+    return SHL[k]
 import stencil_art; IMGS = stencil_art.images()
 
 prg, lst = sys.argv[1], sys.argv[2]
@@ -40,18 +45,21 @@ def _end(a, b):     # a protected range [a, b), cut short at the live 3D's work 
 M.protect = ((M.text + S['cpu_kinds'], _end(S['cpu_kinds'], S['cbline'])), (M.text + S['cubedat'], _end(S['cubedat'], S['tline'])),
              (M.text + S['torusdat'], _end(S['torusdat'], S['rline'])), (M.text + S['roaddat'], _end(S['roaddat'], _tl + _dl)))   # (the live 3D's work areas after it)
 _s0 = None
+if os.environ.get('START'): M.wl(M.text + S['frames'], int(os.environ['START']) * 20)   # (START=n: from step n; the emulator's build: STEPF 20)
 def var(n, i=0): return M.rw(M.text + S[n] + 2 * i)
 def check_cube():
     b = var('buf') ^ 1
     f = var('cbfr', b); fill = var('fill'); mode = var('mode')
     fr = gen_live.cube(f, bool(var('big')))[1] if var('live') else (CFB if var('big') else CF)[f]
     R = model.Screen()
-    if fill >= 6: gen_cube.pattern_fill(R, fr)
+    if fill >= 10: gen_shade.shade_fill(R, fr, shlev('c', bool(var('big')))[f], (fill - 10) // 2, [gen_shade.cube_hue(idx) for c, idx in fr['faces']], bool(var('tuned')))
+    elif fill >= 6: gen_cube.pattern_fill(R, fr)
     elif fill >= 4: gen_cube.stencil_fill(R, fr, IMGS)
     else: (gen_cube.span_fill if fill < 2 else gen_cube.xor_fill)(R, fr)
-    for (a, bb), m in fr['edges']:
+    for (a, bb), m in (fr['edges'] if fill < 10 else []):
         (x0, y0), (x1, y1) = fr['v'][a], fr['v'][bb]
         col = fr['ecol'][(a, bb)] if fill not in (4, 5) else 1
+
         if mode == 0: model.cpu_line(R, x0, y0, x1, y1, col)
         else: model.blt_line2(R, T, T2, x0, y0, x1, y1, col)
     raw = np.frombuffer(bytes(M.mem[M.vbase:M.vbase + 32000]), dtype='>u2').reshape(200, 20, 4)
@@ -66,7 +74,8 @@ def check_torus():
     f = var('cbfr', b); fill = var('fill')
     fr = gen_live.torus(f, bool(var('big')))[1] if var('live') else (TFB if var('big') else TF)[f]
     R = model.Screen()
-    (gen_cube.pattern_fill if fill >= 6 else gen_cube.span_fill if fill < 2 else gen_torus.xor_faces)(R, fr)
+    if fill >= 10: gen_shade.shade_fill(R, fr, shlev('t', bool(var('big')))[f], (fill - 10) // 2, [gen_shade.torus_hue(idx) for c, idx in fr['faces']], bool(var('tuned')))
+    else: (gen_cube.pattern_fill if fill >= 6 else gen_cube.span_fill if fill < 2 else gen_torus.xor_faces)(R, fr)
     raw = np.frombuffer(bytes(M.mem[M.vbase:M.vbase + 32000]), dtype='>u2').reshape(200, 20, 4)
     E = model.Screen()
     for p in range(4): E.p[p] = raw[:, :, p]

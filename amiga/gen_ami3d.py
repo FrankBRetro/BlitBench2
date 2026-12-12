@@ -9,7 +9,7 @@ interleaved planes (a row: plane 0's 40 bytes, then 1, 2, 3) with the four fills
                       mode (descending, inclusive) over the box - one blit for all 4 planes
 The cube's edges are outlined after the fill by the line method (CPU or blitter). The torus and road fill a face at
 a time (the faces overlap: far first): the XOR fills go through a 1-plane scratch plane, then into the 4 planes under
-the face's colour. (C) 2026 The Blitter Syndicate"""
+the face's colour. (C) 2026 Francis C Bullen"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import gen_cube, gen_torus, gen_road, stencil_art as SA
@@ -88,7 +88,16 @@ cube_frame:
 .lrd:	clr.w	lready
 	lea	lrec,a5
 	bra.s	.lv
-.pc:	lsl.w	#7,d0
+.pc:	move.w	d0,d1				; (the shaded fills: the frame's corner levels)
+	lsl.w	#3,d1
+	lea	cubelev,a0
+	tst.w	big
+	beq.s	.l0
+	lea	bcubelev,a0
+.l0:	add.w	d1,a0
+	move.l	a0,objl
+	move.w	#1,shadd
+	lsl.w	#7,d0
 	lea	cubedat,a5
 	tst.w	big
 	beq.s	.sm
@@ -161,6 +170,10 @@ box_clear:
 	add.w	0(a1,d2.w),a0
 	add.w	d0,a0
 	add.w	d0,a0				; the first word
+	move.w	fill,d0				; (the one-plane shaded fills, 14-19: plane 0 only)
+	sub.w	#14,d0
+	cmp.w	#6,d0
+	blo	.one
 	tst.w	fblt
 	bne.s	.blt
 	subq.w	#1,d3
@@ -193,6 +206,33 @@ box_clear:
 	lsl.w	#6,d3
 	or.w	d1,d3
 	move.w	d3,BLTSIZE(a5)			; go
+	rts
+.one:	lsr.w	#2,d3				; (the rows)
+	tst.w	fblt
+	bne.s	.ob
+	subq.w	#1,d3
+	moveq	#0,d7
+.or:	move.l	a0,a1
+	move.w	d1,d0
+	subq.w	#1,d0
+.oc:	move.w	d7,(a1)+
+	dbra	d0,.oc
+	lea	ROW(a0),a0
+	dbra	d3,.or
+	rts
+.ob:	lea	CUSTOM,a5
+.ow:	btst	#6,DMACONR(a5)
+	bne.s	.ow
+	move.w	#$0100,BLTCON0(a5)
+	clr.w	BLTCON1(a5)
+	move.w	#ROW,d0
+	sub.w	d1,d0
+	sub.w	d1,d0
+	move.w	d0,BLTDMOD(a5)			; a row - the words
+	move.l	a0,BLTDPT(a5)
+	lsl.w	#6,d3
+	or.w	d1,d3
+	move.w	d3,BLTSIZE(a5)
 	rts
 
 ;;; ---- span fills: each face's edges stepped into a left / right table, then a row at a time
@@ -526,6 +566,8 @@ blt_edge:
 
 ;;; ---- the outlines: the visible edges in their faces' colour, by the line method
 cube_edges:
+	cmp.w	#14,fill			; (the shaded fills: no outline)
+	bhs.s	.done
 	move.l	cube,a5
 	move.w	60(a5),d7
 	beq.s	.done
@@ -569,7 +611,16 @@ torus_frame:
 .lrd:	clr.w	lready
 	lea	lrec,a5
 	bra.s	.lv
-.pc:	mulu	#%(TREC)d,d0
+.pc:	move.w	d0,d1				; (the shaded fills: the frame's corner levels)
+	mulu	#96,d1
+	lea	toruslev,a0
+	tst.w	big
+	beq.s	.l0
+	lea	btoruslev,a0
+.l0:	add.l	d1,a0
+	move.l	a0,objl
+	clr.w	shadd
+	mulu	#%(TREC)d,d0
 	lea	torusdat,a5
 	tst.w	big
 	beq.s	.sm
@@ -784,6 +835,53 @@ img_src:
 ;;; 16 destination rows, its texture (BLTBDAT) a source word: each pixel the word's next bit (BSH 15), set or cleared in
 ;;; the column ASH (D = AB + ~AC). A source word a blit: its 16 pixels into 16 destination words at once; the line's
 ;;; C / D pointers go on down, so the 8 blocks of a block row follow one another (a row of the 8 x 8 blocks of 16 x 16)
+zoom_blt:
+	lea	zoomtab,a3
+	bra.s	blt_tab
+shrink_blt:
+	lea	shrinktab,a3
+;;; a3: the table of column blits - each: BLTCON0, BLTCON1, the A masks, BLTCDAT, the A / B modulo, the D modulo,
+;;; BLTSIZE, then A, B, D (base: 0 the image, 1 the screen, 2 the scratch plane; offset)
+blt_tab:
+	bsr	img_src
+	lea	bltbase,a4
+	move.l	a0,(a4)
+	move.l	drawscr,4(a4)
+	move.l	scratch,8(a4)
+	lea	CUSTOM,a5
+	move.w	(a3)+,d7
+	subq.w	#1,d7
+.e:	movem.w	(a3)+,d0-d6			; BLTCON0, BLTCON1, the masks, BLTCDAT, the modulos, BLTSIZE
+	move.w	(a3)+,d0			; (the bases: d0 used again below - BLTCON0 back from the entry)
+	lsl.w	#2,d0
+	move.l	0(a4,d0.w),a0
+	add.l	(a3)+,a0
+	move.w	(a3)+,d0
+	lsl.w	#2,d0
+	move.l	0(a4,d0.w),a1
+	add.l	(a3)+,a1
+	move.w	(a3)+,d0
+	lsl.w	#2,d0
+	move.l	0(a4,d0.w),a2
+	add.l	(a3)+,a2
+	move.w	-32(a3),d0			; BLTCON0 (the entry: 32 bytes)
+.w:	btst	#6,DMACONR(a5)
+	bne.s	.w
+	move.w	d0,BLTCON0(a5)
+	move.w	d1,BLTCON1(a5)
+	move.w	d2,BLTAFWM(a5)
+	move.w	d2,BLTALWM(a5)
+	move.w	d3,BLTCDAT(a5)
+	move.w	d4,BLTAMOD(a5)
+	move.w	d4,BLTBMOD(a5)
+	move.w	d5,BLTDMOD(a5)
+	move.l	a0,BLTAPT(a5)
+	move.l	a1,BLTBPT(a5)
+	move.l	a2,BLTDPT(a5)
+	move.w	d6,BLTSIZE(a5)			; go
+	dbra	d7,.e
+	bra	blt_fix
+''' + GI.light_map_asm('shademap', False) + r'''
 rot_blt:
 	bsr	img_src
 	add.l	#%(RSRC)d,a0			; the part's first word (plane 0)
@@ -845,6 +943,45 @@ rot_blt:
 	dbra	d7,.p
 	bra	blt_fix
 ''' % dict(RSRC=GI.RY0 * 96 + GI.RX0 // 16 * 2, RDST=GI.RDY * 160 + (GI.RDX // 16 + GI.RN // 16 - 1) * 2, RB=GI.RN // 16)
+
+def img_blit_tables():
+    """the A500's blitter zoom and shrink as a list of column blits (the idea: two copies of the source, A masked by the
+    first / last word masks - so one word wide - and B shifted, a constant mask in C: D = AC + B~C - spreading the bits
+    out (zoom) or packing them in (shrink) 4, 2, 1 at a time). Each entry: BLTCON0, BLTCON1, the A masks, BLTCDAT, the
+    A / B modulo, the D modulo, BLTSIZE, then A, B, D as (base, offset): base 0 the image, 1 the screen, 2 scratch"""
+    import gen_img as GI
+    IMG, SCR, SCRA = 0, 1, 2
+    zt, st = [], []
+    H = GI.ZH
+    stages = [(0x0de4, 0x4000, 0xf000, 0xff0f), (0x0de4, 0x2000, 0xc0c0, 0xf3f3), (0x0de4, 0x1000, 0x8888, 0xdddd),
+              (0x0df8, 0x1000, 0xffff, 0x7fff)]                  # spread 4, 2, 1; then each bit doubled (x | x >> 1)
+    for p in range(4):
+        for g in range(GI.ZW // 16):
+            src = GI.ZY0 * 96 + p * 24 + (GI.ZX0 // 16 + g) * 2
+            de = GI.FY0 * 160 + p * 40 + (GI.FX0 // 16 + 2 * g) * 2
+            do = de + 2
+            zt.append((0x09f0, 0, 0xff00, 0, 94, 318, (H << 6) | 1, IMG, src, IMG, src, SCR, de))    # the high byte
+            zt.append((0x89f0, 2, 0x00ff, 0, 94, 318, (H << 6) | 1, IMG, src + (H - 1) * 96, IMG, src + (H - 1) * 96,
+                       SCR, do + (H - 1) * 320))                                                     # the low byte, << 8
+            for col in (de, do):
+                for c0, c1, m, cd in stages:
+                    zt.append((c0, c1, m, cd, 318, 318, (H << 6) | 1, SCR, col, SCR, col, SCR, col))
+        row = GI.FY0 * 160 + p * 40 + (GI.FX0 // 16) * 2                                             # each row twice
+        zt.append((0x09f0, 0, 0xffff, 0, 296, 296, (H << 6) | (2 * GI.ZW // 16), SCR, row, SCR, row, SCR, row + 160))
+    pack = [(0x0de4, 0x1002, 0x8888, 0xbbbb), (0x0de4, 0x2002, 0xc0c0, 0xcfcf), (0x0de4, 0x4002, 0xf000, 0xf0ff)]
+    SH = GI.SA.H // 2
+    for p in range(4):
+        for c in range(GI.SA.W // 16):
+            src = p * 24 + c * 2
+            st.append((0x09f0, 0, 0xaaaa, 0, 190, 38, (SH << 6) | 1, IMG, src, IMG, src, SCRA, c * 2))  # the even pixels
+            last = c * 2 + (SH - 1) * 40
+            for c0, c1, m, cd in pack:                                                   # packed in: 1, 2, 4 (<<: desc)
+                st.append((c0, c1, m, cd, 38, 38, (SH << 6) | 1, SCRA, last, SCRA, last, SCRA, last))
+        for w in range(GI.SA.W // 32):                                                   # two packed words to a word
+            st.append((0x0df8, 0x8000, 0xffff, 0x00ff, 38, 158, (SH << 6) | 1, SCRA, 4 * w, SCRA, 4 * w + 2,
+                       SCR, GI.SDY * 160 + p * 40 + (GI.SDX // 16 + w) * 2))
+    st.append((0x0100, 0, 0xffff, 0, 0, 16, (SH << 6) | 12, SCRA, 0, SCRA, 0, SCRA, 0))      # the scratch cleared
+    return zt, st
 
 def pat_asm():
     return open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pat_ami.s')).read()
@@ -946,10 +1083,16 @@ road_bg:
 
 def data(a, words, bytes_):
     a('\t.even')
-    a('filltab:\tdc.l\tfill_span_cpu,fill_span_blt,fill_xor_cpu,fill_area,fill_sten_cpu,fill_sten_blt,fill_sten_area,fill_pat_cpu,fill_pat_blt,fill_pat_area')
+    a('filltab:\tdc.l\tfill_span_cpu,fill_span_blt,fill_xor_cpu,fill_area,fill_sten_cpu,fill_sten_blt,fill_sten_area,fill_pat_cpu,fill_pat_blt,fill_pat_area,0,0,0,0' + ',fill_shade' * 16)
     words('pattab', gen_cube.PAT)
     import gen_img as GI
-    a('imgtab:\tdc.l\tflip_cpu,0,zoom_cpu,0,rot_cpu,rot_blt,shrink_cpu,0')
+    a('imgtab:\tdc.l\tflip_cpu,0,zoom_cpu,zoom_blt,rot_cpu,rot_blt,shrink_cpu,shrink_blt,light_cpu,0')
+    words('shademap', GI.light_map(), 22)
+    zt, st_ = img_blit_tables()
+    for name, tab in (('zoomtab', zt), ('shrinktab', st_)):
+        a('%s:\tdc.w\t%d\t\t\t; the blits' % (name, len(tab)))
+        for e in tab:
+            a('\tdc.w\t$%04x,$%04x,$%04x,$%04x,%d,%d,$%04x,%d\n\tdc.l\t%d\n\tdc.w\t%d\n\tdc.l\t%d\n\tdc.w\t%d\n\tdc.l\t%d' % e)
     GI.tables(words, lambda name, v, per=16: (a(name + ':'), [a('\tdc.b\t' + ','.join(str(x) for x in v[i:i + per])) for i in range(0, len(v), per)]))
     a('\t.even')
     a('ffilltab:\tdc.l\tfill_span_cpu,fill_span_blt,0,0,0,0,0,fill_pat_cpu,fill_pat_blt,0,fill_block,fill_bpat,fill_split,fill_spat')
@@ -958,9 +1101,10 @@ def data(a, words, bytes_):
     a('\tdc.b\t%d,%d,%d, %d,%d,%d, %d,%d,%d, %d,%d,%d' % (GF.X0 >> 8, GF.X0 & 255, GF.Y0, GF.X1 >> 8, GF.X1 & 255, GF.Y0,
                                                          GF.X1 >> 8, GF.X1 & 255, GF.Y1, GF.X0 >> 8, GF.X0 & 255, GF.Y1))
     a('\t.even')
-    a('fill_isblt:\tdc.w\t0,1,0,1,0,1,1,0,1,1,1,1,1,1\t\t; (the fills that use the blitter)')
+    import gen_shade as GS
+    a('fill_isblt:\tdc.w\t0,1,0,1,0,1,1,0,1,1,1,1,1,1,' + ','.join('0,%d' % (lk in ('1y', 'cy', 'ry')) for lk in GS.LOOKS) + '\t\t; (the fills that use the blitter)')
     words('stenpal', SA.PAL)
-    a('tfilltab:\tdc.l\tfill_span_cpu,fill_span_blt,fill_xorf_cpu,fill_xorf_blt,0,0,0,fill_pat_cpu,fill_pat_blt,fill_pat_area')
+    a('tfilltab:\tdc.l\tfill_span_cpu,fill_span_blt,fill_xorf_cpu,fill_xorf_blt,0,0,0,fill_pat_cpu,fill_pat_blt,fill_pat_area,0,0,0,0' + ',fill_shade' * 16)
     a('sr_kinds:\tdc.l\t' + ','.join('sr_%d' % c for c in range(16)))
     a('mk_kinds:\tdc.l\t' + ','.join('mk_%d' % c for c in range(16)))
     a('xor_kinds:\tdc.l\t0,' + ','.join('xr_%d' % m for m in range(1, 16)))

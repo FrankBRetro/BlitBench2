@@ -1,7 +1,7 @@
 """The road screen for gen.py: a camera following a car round a figure-of-eight circuit - a viaduct where it crosses
 itself, a bridge over a river, alternating road colours, kerbs, trees, pillars. The maths precalculated per frame
 (3D near clipping, projection, clipping to the screen, the drawing order); the drawing done in real time (the sky
-and the grass, then each polygon by the chosen filler). (C) 2026 The Blitter Syndicate"""
+and the grass, then each polygon by the chosen filler). (C) 2026 Francis C Bullen"""
 import math
 import numpy as np
 
@@ -244,6 +244,7 @@ road_frame:
 	move.w	d0,0(a0,d1.w)			; (the frame in this buffer: for the tests)
 	tst.w	live
 	beq.s	.pre
+	clr.w	litok				; (the light's map shares the live road's work area)
 	move.l	d7,-(sp)			; live: the 68000 works the frame out (gen_live_road.py) into lroad
 	move.w	d0,d7
 	bsr	live_road

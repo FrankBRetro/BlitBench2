@@ -1,7 +1,7 @@
 """The cube screen for gen.py: a precalculated rotating cube (corners, bounding box, visible faces and their lit
 colours, visible edges: per frame), drawn in real time with a span filler (CPU / blitter) or an XOR filler (CPU /
 blitter), the edges outlined with the line draw. Also the Python mirror of the fillers, for the tests.
-(C) 2026 The Blitter Syndicate"""
+(C) 2026 Francis C Bullen"""
 import math
 import numpy as np
 
@@ -211,7 +211,16 @@ cube_frame:
 	move.l	(sp)+,d7
 	lea	lrec,a5
 	bra.s	.lv
-.pc:	lsl.w	#7,d0
+.pc:	move.w	d0,d1				; (the shaded fills: the frame's corner levels)
+	lsl.w	#3,d1
+	lea	cubelev,a0
+	tst.w	big
+	beq.s	.l0
+	lea	bcubelev,a0
+.l0:	add.w	d1,a0
+	move.l	a0,objl
+	move.w	#1,shadd
+	lsl.w	#7,d0
 	lea	cubedat,a5
 	tst.w	big
 	beq.s	.sm
@@ -271,6 +280,10 @@ cube_clear:
 	lsl.w	#3,d0
 	add.w	d0,a0				; the first word
 	move.w	fill,d0
+	sub.w	#10,d0				; (the one-plane shaded fills, 10-15: plane 0 only)
+	cmp.w	#6,d0
+	blo.s	.one
+	move.w	fill,d0
 	btst	#0,d0
 	bne.s	.blt
 	move.w	d4,d6
@@ -297,6 +310,32 @@ cube_clear:
 	move.w	d5,$ffff8a38.w			; Y_COUNT
 	move.w	#$0000,$ffff8a3a.w		; HOP 0, OP 0: zeros
 	move.w	#$c000,$ffff8a3c.w		; go (no skew)
+	rts
+.one:	btst	#0,d0				; one plane: the CPU a word a group, or a blit of plane 0's words
+	bne.s	.ob
+	moveq	#0,d7
+.or:	move.l	a0,a1
+	move.w	d4,d0
+	subq.w	#1,d0
+.oc:	move.w	d7,(a1)
+	addq.w	#8,a1
+	dbra	d0,.oc
+	lea	160(a0),a0
+	subq.w	#1,d5
+	bne.s	.or
+	rts
+.ob:	move.w	#8,$ffff8a2e.w			; DST_XINC: plane 0's next word
+	move.w	d4,d0
+	subq.w	#1,d0
+	lsl.w	#3,d0
+	move.w	#160,d1
+	sub.w	d0,d1
+	move.w	d1,$ffff8a30.w			; DST_YINC
+	move.w	d4,$ffff8a36.w			; X_COUNT
+	move.l	a0,$ffff8a32.w
+	move.w	d5,$ffff8a38.w
+	move.w	#$0000,$ffff8a3a.w
+	move.w	#$c000,$ffff8a3c.w
 	rts
 
 ;;; ---- span fills: each visible face's edges stepped into a left / right table, then a row at a time
@@ -1020,6 +1059,8 @@ xor_edge:
 
 ;;; ---- the outlines: the visible edges in their faces' colour, by the current line method
 cube_edges:
+	cmp.w	#10,fill			; (the shaded fills: no outline)
+	bhs.s	.done
 	move.l	cube,a5
 	move.w	60(a5),d7
 	beq.s	.done
@@ -1036,6 +1077,7 @@ cube_edges:
 	moveq	#0,d4
 	move.b	3(a4),d4			; the edge's colour: its (lighter) face's
 	move.w	fill,d5
+
 	subq.w	#4,d5
 	cmp.w	#2,d5
 	bhs.s	.c
@@ -1097,7 +1139,7 @@ def cube_data(a, words, bytes_):
     _, names = xor_routines()
     a('\t.even')
     a('xor_kinds:\tdc.l\t0,' + ','.join(names[1:]))
-    a('filltab:\tdc.l\tfill_span_cpu,fill_span_blt,fill_xor_cpu,fill_xor_blt,fill_sten_cpu,fill_sten_blt,fill_pat_cpu,fill_pat_blt')
+    a('filltab:\tdc.l\tfill_span_cpu,fill_span_blt,fill_xor_cpu,fill_xor_blt,fill_sten_cpu,fill_sten_blt,fill_pat_cpu,fill_pat_blt,fill_span_cpu,fill_span_blt' + ',fill_shade' * 16)
     words('pattab', PAT, 16)
     cl = []
     for c in range(16):
@@ -1105,6 +1147,8 @@ def cube_data(a, words, bytes_):
         cl += [p[0], p[1], p[2], p[3]]
     words('collong', cl, 4)
     a("txt_fill:\tdc.b\t'SPAN CPU','SPAN BLT','XOR CPU ','XOR BLT ','STEN CPU','STEN BLT','PATT CPU','PATT BLT','BLOCK   ','BLOCK PT'")
+    import gen_shade
+    a('\tdc.b\t' + ','.join("'%s'" % t for t in gen_shade.TXT))
     a("cbline:\tdc.b\t'%s'\n\tdc.b\t'%s'" % (R1, R2))
     a('\t.even')
     import stencil_art as SA                                     # the stencils' images: the screen's layout (a row: groups of 4 planes)

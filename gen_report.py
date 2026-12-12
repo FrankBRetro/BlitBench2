@@ -1,7 +1,7 @@
 """The benchmark report for gen.py: R runs every view in every mode, synced to the VBL and free-running, and
 writes LINES.PDF. The PDF is built here as a template - text, tables, bar charts, the xref - with fixed-width slots
 for every number; the 68000 fills the slots from its measurements and writes the file (GEMDOS).
-(C) 2026 The Blitter Syndicate"""
+(C) 2026 Francis C Bullen"""
 
 # ---------------------------------------------------------------- what is measured
 METH = ['CPU', 'Blitter', 'Smudge']
@@ -21,13 +21,29 @@ for f in PF: CFG.append(dict(scene=2, mode=0, n=40, fill=f, big=1, view='Big tor
 FF = (0, 1, 6, 7, 8, 9)                                     # the full-screen fill: spans, patterns, blocks (a blit a plane)
 for f in FF: CFG.append(dict(scene=4, mode=0, n=40, fill=f, view='Fill', a=FILLS[f], b=''))
 import gen_img                                              # flip, zoom, rotate: the CPU and the blitter's smudge
-for f in range(8): CFG.append(dict(scene=5, mode=0, n=40, fill=f, view='Image', a=gen_img.NAMES[f], b=''))
+for f in range(10): CFG.append(dict(scene=5, mode=0, n=40, fill=f, view='Image', a=gen_img.NAMES[f], b=''))
+import gen_shade                                            # the shaded fills: a light level a corner, dithered (smudge shading)
+SH_METH = lambda f: 'CPU' if f % 2 == 0 else ('blitter' if gen_shade.LOOKS[(f - 10) // 2] in ('1y', 'cy', 'ry') else 'hybrid')
+SH_HYB = (11, 15, 17, 21, 23)                               # (the by-word looks' blitter fills: the CPU / blitter hybrid - tuned smudge)
+for v, sc in (('Shaded cube', 1), ('Shaded torus', 2)):
+    for f in range(10, 26): CFG.append(dict(scene=sc, mode=0, n=40, fill=f, view=v, a=gen_shade.NAMES[(f - 10) // 2] + ', ' + SH_METH(f), b='',
+                                            tuned=int(f in SH_HYB)))
 LIVE = ('Cube live', 'Torus live', 'Big cube live', 'Big torus live', 'Road live')    # no precalculation: the 68000's maths every frame
 for f in range(6): CFG.append(dict(scene=1, mode=1, n=40, fill=f, live=1, view='Cube live', a=FILLS[f], b=METH[1]))
 for f in range(4): CFG.append(dict(scene=2, mode=0, n=40, fill=f, live=1, view='Torus live', a=FILLS[f], b=''))
 for f in range(4): CFG.append(dict(scene=1, mode=1, n=40, fill=f, big=1, live=1, view='Big cube live', a=FILLS[f], b=METH[1]))
 for f in range(4): CFG.append(dict(scene=2, mode=0, n=40, fill=f, big=1, live=1, view='Big torus live', a=FILLS[f], b=''))
 for f in range(4): CFG.append(dict(scene=3, mode=0, n=40, fill=f, live=1, view='Road live', a=FILLS[f], b=''))
+SUBSET = False                                              # (for now: only the by-word shading - CPU, smudge, tuned smudge)
+TUNED_F = (10, 14, 16, 20, 22)                              # (the by-word looks' CPU fills: 1x, 1xy, cx, cxy, rx)
+if SUBSET:
+    CFG = []
+    for v, sc in (('Shaded cube', 1), ('Shaded torus', 2)):
+        for f in TUNED_F:
+            nm = gen_shade.NAMES[(f - 10) // 2]
+            CFG.append(dict(scene=sc, mode=0, n=40, fill=f, view=v, a=nm + ', CPU', b=''))
+            CFG.append(dict(scene=sc, mode=0, n=40, fill=f + 1, view=v, a=nm + ', smudge', b=''))
+            CFG.append(dict(scene=sc, mode=0, n=40, fill=f + 1, view=v, a=nm + ', smudge tuned', b='', tuned=1))
 NC = len(CFG)
 def R(sync, c): return (0 if sync else 1) * NC + c        # sync first, then free
 def cidx(view, **k):
@@ -38,7 +54,7 @@ def cidx(view, **k):
 # ---------------------------------------------------------------- the slots
 K_FPS, K_PXS, K_PPXS, K_POLY, K_RATIO, K_BAR, K_TEXT, K_BARC = 1, 2, 3, 4, 5, 6, 7, 8
 T_MACH, T_TOS, T_BLT, T_DATE, T_TIME, T_EMU = 1, 2, 3, 4, 5, 6
-NPAGES = 8
+NPAGES = 1 if SUBSET else 9
 M_FPS, M_PPXS = 1, 3                                       # the metric a bar shows (the kind's number)
 class Slot:
     def __init__(s, width, kind, a=0, b=0, c=0): s.width, s.kind, s.a, s.b, s.c = width, kind, a, b, c
@@ -74,7 +90,7 @@ def header(p, title, sub, page):
     p.text(118, H - 38, title, 'F1', 16, (0.85, 0.9, 1))
     p.text(40, H - 54, sub, 'F1', 8.5, (0.7, 0.76, 0.86))
     p.text(W - 40 - 6 * 8, H - 54, 'page %d of %d' % (page, NPAGES), 'F1', 8, (0.7, 0.76, 0.86))
-    p.text(40, 24, '(C) 2026 The Blitter Syndicate  -  written by LINES.PRG on the machine itself', 'F1', 7.5, GREY)
+    p.text(40, 24, '(C) 2026 Francis C Bullen  -  written by LINES.PRG on the machine itself', 'F1', 7.5, GREY)
 
 def table(p, x0, y, cols, rows, size=8.5, rowh=13.5):
     """cols: (title, x, kind 'l' text left at x / 'r' slot right edge at x); rows: lists of str or Slot"""
@@ -104,7 +120,7 @@ def page1():
     p.slot(385, y, Slot(5, K_TEXT, T_TIME), 9, right=False)
     p.text(425, y, 'On', 'F2', 9); p.slot(442, y, Slot(22, K_TEXT, T_EMU), 8, right=False)
     y -= 20
-    for t in ['Each configuration runs for 4 frames to settle, then about 1.5 seconds is measured (the 200 Hz timer).',
+    for t in ['Each configuration runs for 4 frames to settle, then about 5 seconds is measured (the 200 Hz timer).',
               'Sync: each frame waits for the VBL before the next is drawn, as a demo would (at most 50 fps).',
               'Free: each frame is shown as soon as it is drawn and the next started straight away (it tears; it measures',
               'the drawing itself). A pixel: each line counts max(|dx|, |dy|) + 1, the erased lines as well as the drawn ones.',
@@ -125,7 +141,7 @@ def page1():
     y = table(p, 46, y, cols, rows)
     y -= 22
     p.text(40, y, 'Plane-pixels a second, free-running', 'F2', 11)
-    p.text(250, y, '(the Amiga blitter\'s line mode: about 1,000,000)', 'F1', 8.5, GREY); y -= 18
+    y -= 18
     X0 = 150
     for n in (40, 160, 255):
         p.text(40, y - 1, '%d lines' % n, 'F2', 8.5)
@@ -137,11 +153,7 @@ def page1():
             p.slot(W - 40, y, Slot(8, K_PPXS, R(0, c)), 8)
             y -= 12
         y -= 5
-    p.text(95, y, 'Amiga', 'F1', 8, CAMI)
-    p.rect(X0, y - 1, BARW, 9, (0.95, 0.95, 0.97))
-    p.bar(X0, y - 1, 9, CAMI, Slot(5, K_BARC, 1000, 1, M_PPXS))
-    p.text(W - 40 - 9 * 8 * 0.5, y, '1000000', 'F3', 8, CAMI)
-    y -= 30
+    y -= 18
     p.text(40, y, 'Compared (free-running)', 'F2', 11); y -= 16
     for n in (40, 160, 255):
         c0, c1, c2 = (cidx('Lines', mode=m, n=n) for m in range(3))
@@ -299,7 +311,7 @@ def page_pattern():
             ('FPS free', 386, 'r'), ('free/sync', 446, 'r'), ('vs plain span', 520, 'r')]
     rows = []; views = []
     for i, c in enumerate(CFG):
-        if c['fill'] < 6 or c.get('live') or c['view'] == 'Fill': continue
+        if c['fill'] < 6 or c.get('live') or c['view'] in ('Fill', 'Image', 'Shaded cube', 'Shaded torus'): continue
         if c['view'] not in views: views.append(c['view'])
         k = dict(mode=c['mode']) if 'ube' in c['view'] else {}
         span = cidx(c['view'], fill=c['fill'] - 6, **k)
@@ -314,7 +326,7 @@ def page_pattern():
     for g, v in enumerate(views):
         p.text(40, y, v, 'F2', 9); y -= 11
         for i, c in enumerate(CFG):
-            if c['view'] != v or c['fill'] < 6 or c.get('live'): continue
+            if c['view'] != v or c['fill'] < 6 or c.get('live') or c['view'] in ('Image', 'Shaded cube', 'Shaded torus'): continue
             p.text(52, y - 5, c['a'] + ((', ' + c['b'] + ' edges') if 'ube' in v else ''), 'F1', 7.5)
             p.bar(X0, y - 6, 7, CFREE, Slot(5, K_BAR, R(0, i), 12 + g, M_FPS))
             p.slot(W - 40, y - 6, Slot(6, K_FPS, R(0, i)), 7.5, CFREE)
@@ -362,7 +374,7 @@ def page_fill():
               'masked end words: the middle of each row is written and nothing else - the STE blitter\'s best case.']:
         p.text(40, y, t, 'F1', 8.5, (0.25, 0.25, 0.3)); y -= 11.5
     y -= 14
-    p.text(40, y, 'Flip, zoom 2x, rotate 90, shrink 1/2: the CPU against the blitter\'s smudge', 'F2', 11); y -= 18
+    p.text(40, y, 'Flip, zoom 2x, rotate 90, shrink 1/2, light: the CPU against the blitter\'s smudge', 'F2', 11); y -= 18
     for i, c in enumerate(CFG):
         if c['view'] != 'Image': continue
         p.text(40, y - 5, c['a'], 'F1', 8)
@@ -376,13 +388,81 @@ def page_fill():
               'pixels for every destination word. Flip (192 x 168): 4 passes a plane, a nibble each, right to left. Zoom (96 x 84',
               'to 192 x 168): 2 nibbles to each byte, the even and odd words, every row twice. Rotate (128 x 128): one bit a word a',
               'pass - 256 passes a plane. Shrink (192 x 168 to 96 x 84, every other pixel): 2 pixels of a nibble a pass, 8 passes.',
-              'The CPU: byte tables (flip, zoom, shrink), bits shifted through registers (rotate).']:
+              'Light (192 x 128, dithered, 16 levels): the level map\'s words the source, the 16 dither patterns the halftone RAM:',
+              '16 blits (4 planes, 4 row phases of the 4x4 dither). The CPU: byte tables (flip, zoom, shrink), bits shifted (rotate), a level',
+              'and its pattern a word (light).']:
         p.text(40, y, t, 'F1', 8.5, (0.25, 0.25, 0.3)); y -= 11.5
+    return p
+
+def page_tuned():
+    p = Page()
+    header(p, 'benchmark report: smudge shading, tuned', 'the by-word looks: the CPU, the smudge, the tuned smudge (no level words: the source steps through a table)', 1)
+    y = H - 96
+    p.text(40, y, 'Machine', 'F2', 8.5); p.slot(90, y, Slot(20, K_TEXT, T_MACH), 8.5, right=False)
+    p.text(230, y, 'On', 'F2', 8.5); p.slot(250, y, Slot(22, K_TEXT, T_EMU), 8.5, right=False); y -= 18
+    def ix(v, f, t=0):
+        for i, c in enumerate(CFG):
+            if c['view'] == v and c['fill'] == f and c.get('tuned', 0) == t: return i
+    cols = [('Look (free-running fps)', 46, 'l'), ('CPU', 220, 'r'), ('smudge', 270, 'r'), ('tuned', 320, 'r'), ('smu/CPU', 380, 'r'),
+            ('tuned/CPU', 440, 'r'), ('tuned/smu', 500, 'r'), ('sync tuned', 556, 'r')]
+    for v in ('Shaded cube', 'Shaded torus'):
+        p.text(40, y, v, 'F2', 10); y -= 14
+        rows = []
+        for f in TUNED_F:
+            a, b, t = ix(v, f), ix(v, f + 1), ix(v, f + 1, 1)
+            rows.append([gen_shade.NAMES[(f - 10) // 2].replace('Shading, ', ''), Slot(6, K_FPS, R(0, a)), Slot(6, K_FPS, R(0, b)),
+                         Slot(6, K_FPS, R(0, t)), Slot(5, K_RATIO, R(0, b), R(0, a)), Slot(5, K_RATIO, R(0, t), R(0, a)),
+                         Slot(5, K_RATIO, R(0, t), R(0, b)), Slot(6, K_FPS, R(1, t))])
+        y = table(p, 46, y, cols, rows, size=8, rowh=12)
+        y -= 16
+    for t in ['Smudge: each row\'s level words worked out (a word each 16 pixels), then a blit a row (a plane, a row phase - the',
+              'colour look: planes 0 and 1 each, the level words worked out again for plane 1). Tuned: no level words at all - the',
+              'level is linear along a row, so the source steps through a table of levels (a word each) with SRC_XINC twice the',
+              'step a group (stepping back: FXSR). One tight pass over the rows (the slope by a reciprocal table, no calls) leaves a',
+              'descriptor a row (SRC, DST, 3 end masks, X_COUNT, SRC_XINC, CTRL+SKEW) by row phase; then 9 moves a blit. Rows under',
+              '16 pixels: their middle\'s level, flat.']:
+        p.text(40, y, t, 'F1', 8, (0.25, 0.25, 0.3)); y -= 10.5
+    return p
+
+def page_shade():
+    p = Page()
+    header(p, 'benchmark report: smudge shading', 'a light level at each corner, dithered: a level a word (smudge on the STE) or a row (a pattern)', 8)
+    y = H - 88
+    def ix(v, f, t=0):
+        for i, c in enumerate(CFG):
+            if c['view'] == v and c['fill'] == f and c.get('tuned', 0) == t: return i
+    order = [(f, int(f in SH_HYB)) for f in range(10, 26)]
+    cols = [('Fill', 46, 'l'), ('Cube sync', 300, 'r'), ('Cube free', 350, 'r'), ('Torus sync', 420, 'r'), ('Torus free', 470, 'r'),
+            ('vs CPU', 548, 'r')]
+    rows = []
+    for f, t in order:
+        i, j = ix('Shaded cube', f, t), ix('Shaded torus', f, t)
+        rows.append([CFG[i]['a'], Slot(6, K_FPS, R(1, i)), Slot(6, K_FPS, R(0, i)), Slot(6, K_FPS, R(1, j)), Slot(6, K_FPS, R(0, j)),
+                     Slot(5, K_RATIO, R(0, i), R(0, ix('Shaded cube', f - 1))) if f % 2 else '-'])
+    y = table(p, 46, y, cols, rows, size=7.5, rowh=10.5)
+    y -= 8
+    p.rect(40, y - 2, 8, 8, CFREE); p.text(52, y - 1, 'free-running', 'F1', 8); y -= 12
+    X0 = 200
+    for g, v in enumerate(('Shaded cube', 'Shaded torus')):
+        p.text(40, y, v, 'F2', 8.5); y -= 9
+        for f, t in order:
+            i = ix(v, f, t)
+            p.text(52, y - 4, CFG[i]['a'], 'F1', 6.5)
+            p.bar(X0, y - 5, 5, CFREE, Slot(5, K_BAR, R(0, i), 19 + g, M_FPS))
+            p.slot(W - 40, y - 5, Slot(6, K_FPS, R(0, i)), 6.5, CFREE)
+            y -= 7
+        y -= 5
+    for t in ['A corner\'s light level stepped down the edges and along the rows. By word, the CPU / blitter hybrid: the CPU sets each',
+              'row up from tables (a muls or two, no level words), the blitter draws it in smudge mode - the source stepping through a',
+              'table of levels by SRC_XINC (the slope), the level the source word\'s low nibble, the halftone RAM the dither\'s patterns;',
+              'the blits from descriptors, 9 moves each. By row: the row\'s words as a pattern span (the halftone lines). Word x row: AND a',
+              'light from above in the end masks. vs CPU: the cube\'s free-running rate over the same look\'s CPU fill.']:
+        p.text(40, y, t, 'F1', 7, (0.25, 0.25, 0.3)); y -= 8.5
     return p
 
 def page4():
     p = Page()
-    header(p, 'benchmark report: method and summary', 'how the figures were taken, what they show, and how far to trust them', 8)
+    header(p, 'benchmark report: method and summary', 'how the figures were taken, what they show, and how far to trust them', 9)
     y = H - 92
     def para(lines, y, size=8.5, c=(0.2, 0.2, 0.26)):
         for t in lines: p.text(40, y, t, 'F1', size, c); y -= 11.5
@@ -394,13 +474,13 @@ def page4():
         'Every figure comes from LINES.PRG itself, timed on the machine by TOS\'s 200 Hz system timer (_hz_200). Each of the',
         '%d configurations (method x lines, fill x edges, view) is run twice - synced to the VBL, then free-running - in a fixed order:' % NC,
         'the motion and the 3D frames restarted from the same point each time, so every method draws exactly the same lines and',
-        'polygons; 4 frames to settle, then 300 ticks (1.5 s) measured. Frames, pixels and polygons are counted over those ticks.',
+        'polygons; 4 frames to settle, then 1000 ticks (5 s) measured. Frames, pixels and polygons are counted over those ticks.',
         'Pixels: each line counts max(|dx|, |dy|) + 1, the lines erased (redrawn in colour 0) as well as those drawn, since both are',
         'the work. Plane-pixels = 4 x pixels: every pixel is written to all 4 bitplanes - the unit of a 1-plane line drawer.',
         'Sync waits for the VBL after each frame (at most 50 fps); free starts the next frame at once, so it measures the drawing.',
         'The status text is not drawn while measuring: only the drawing is timed (as AMILINES on the Amiga, for the comparison).',
-        'The VBL and timer interrupts run throughout, as in any program. A frame more or less in 1.5 s moves a figure by 1/75',
-        '(about 1.3%); at low frame rates that step is coarser (at 5 fps, 1 frame in 7). The blitter runs in HOG mode for line',
+        'The VBL and timer interrupts run throughout, as in any program. A frame more or less in 5 s moves a figure by 1/250',
+        '(about 0.4%); at low frame rates that step is coarser (at 5 fps, 1 frame in 7). The blitter runs in HOG mode for line',
         'blocks (at most 32 rows), so the CPU waits on it there; Hatari models the blitter\'s bus timing, a real STE confirms it.'], y)
     p.text(40, y, 'The three line methods', 'F2', 11); y -= 16
     y = para([
@@ -445,7 +525,7 @@ def page4():
     return p
 
 def build():
-    pages = [page1(), page2(), page3(), page_big(), page_live(), page_pattern(), page_fill(), page4()]
+    pages = [page_tuned()] if SUBSET else [page1(), page2(), page3(), page_big(), page_live(), page_pattern(), page_fill(), page_shade(), page4()]
     N = len(pages)
     out = bytearray(); slots = []; offs = {}
     def emit(t): out.extend(t.encode('latin-1') if isinstance(t, str) else t)
@@ -477,7 +557,7 @@ def build():
     return bytes(out), slots
 
 # ---------------------------------------------------------------- the 68000 side
-BTICKS, BWARM = 300, 4
+BTICKS, BWARM = 1000, 4
 PROG = 'REPORT: RUN 00 OF 00, SYNC ON   ESC STOPS'[:40]
 PROG = 'REPORT RUN 000 OF %03d SYNC ON  ESC STOPS' % (2 * NC)
 assert len(PROG) == 40
@@ -524,7 +604,9 @@ bench_set:
 	bne.s	.skip
 	move.w	d4,d6
 	and.w	#$ff,d6
-	cmp.w	#8,d6				; (the block fills: the blitter's)
+	cmp.w	#10,d6				; (the block fills, 8 / 9: the blitter's)
+	bhs.s	.ok
+	cmp.w	#8,d6
 	blo.s	.ok
 .skip:	addq.w	#1,bcfg
 	bra.s	.again
@@ -537,6 +619,10 @@ bench_set:
 	and.w	#1,d6
 	move.w	d6,big				; (the fill's high byte: big 1, live 2)
 	lsr.w	#1,d7
+	move.w	d7,d6
+	lsr.w	#1,d6
+	move.w	d6,tuned			; (4: the tuned smudge)
+	and.w	#1,d7
 	move.w	d7,live
 	and.w	#$ff,d4
 	move.w	d4,fill
@@ -553,11 +639,26 @@ bench_set:
 	bsr	blt_init
 	bsr	clear_both
 	move.w	#BWARM,bwarm
-	rts
+	tst.w	nosync				; the synced pass: each configuration's page first (gen_pages), untimed
+	bne.s	.ni
+	move.w	bcfg,showi
+	move.l	#benchpg,showtb
+	move.w	#400,showst
+	bsr	show_page
+.ni:	rts
 
 ;;; after each frame
 bench_step:
-	tst.w	bwarm
+	tst.w	showin				; (a page up: no measuring until it is done)
+	beq.s	.go
+	move.l	_frclock.w,d0
+	sub.l	showt0,d0
+	cmp.l	#%d,d0
+	blo.s	.r0
+	clr.w	showin
+	bsr	clear_both
+.r0:	rts
+.go:	tst.w	bwarm
 	beq.s	.meas
 	subq.w	#1,bwarm
 	bne.s	.r
@@ -643,7 +744,7 @@ bench_show:
 ;;; ---- the report: the template's slots filled, LINES.PDF written. d0 = 0, or the GEMDOS error
 write_report:
 	lea	gmax,a0				; the bar groups' longest
-	moveq	#15,d0
+	moveq	#23,d0
 .gc:	clr.l	(a0)+
 	dbra	d0,.gc
 	lea	slots,a5
@@ -1008,7 +1109,7 @@ two:	and.l	#$ffff,d0
 	add.b	#'0',d0
 	move.b	d0,(a0)+
 	rts
-''' % (BWARM, BTICKS, 2 * NC, 2 * NC,
+''' % (BWARM, BTICKS, 2 * NC, 2 * NC, gen_shade.SHOW_INTRO,
        P_RUN, P_SYNC, P_SYNC,
        K_BAR, K_BARC, K_TEXT, K_BAR, K_BARC, K_FPS, K_RATIO,
        K_BARC, K_BAR, K_RATIO, K_FPS, K_PXS, K_PPXS, K_POLY,
@@ -1019,7 +1120,7 @@ def report_data(a, words, bytes_):
     a('\t.even')
     v = []
     for sync in (True, False):
-        for c in CFG: v += [c['scene'], c['mode'], c['n'], c['fill'] | (c.get('big', 0) << 8) | (c.get('live', 0) << 9),
+        for c in CFG: v += [c['scene'], c['mode'], c['n'], c['fill'] | (c.get('big', 0) << 8) | (c.get('live', 0) << 9) | (c.get('tuned', 0) << 10),
                             0 if sync else 1]   # (the fill's high byte: big 1, live 2)
     words('benchtab', v, 10)
     a('NSLOTS\tequ\t%d' % len(slots))

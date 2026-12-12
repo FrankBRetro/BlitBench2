@@ -30,7 +30,14 @@ Everything LINES measures on the STE, less smudge (the Amiga has no halftone):
   shrunk to half by the CPU (the STE's code in this layout) - against the STE's CPU and its blitter's smudge mode,
   which the A500's blitter has no equivalent of. The rotation also by the blitter: the Hardware Reference Manual's
   RotateBits (page 199) - line mode, a vertical line of 16 pixels whose texture (BLTBDAT, BSH 15) is a source word, so
-  each blit puts a source word's 16 pixels into 16 destination words.
+  each blit puts a source word's 16 pixels into 16 destination words. The zoom and shrink also by the blitter: two
+  copies of the source (A masked, B shifted) and a constant mask in C, the bits spread out or packed in 4, 2, 1 at a time.
+- **Smudge shading** (the STE's fills 10-25, here 14-29; see ../README.md): every look by the CPU (the STE's code in
+  this layout), the by-row looks by the blitter too - the row's plane words through BLTBDAT with B's DMA off, A's
+  BLTADAT cut by the first / last word masks: D = AB + ~AC, a blit a plane a row. The by-word looks have no A500
+  blitter version (no table lookup): its CPU against the STE's smudge.
+- **Light** (smudge with span fills): a 192 x 128 pool of dithered light that moves, 16 levels, by the CPU (a level
+  from a map, its dither pattern into the 4 planes, a word at a time) - against the STE's smudge: 16 blits (4 planes x the 4 row phases of a 4 x 4 ordered dither).
 - **Live** (no precalculation): the cube (its 7 fills), the torus, the big cube, the big torus and the road with the
   68000 working every frame out - the STE's very code (`../gen_live.py`, `../gen_live_road.py`): the matrices from a
   sine table, the corners turned and projected, faces culled, lit and sorted; the road the complex case (the camera
@@ -63,7 +70,7 @@ last frame's blits finish while the next frame's maths run. Each run's first lin
 CHIP/SLOW/FAST`), and the comparison sets the A500 in chip, the A500 with fast RAM and the STE side by side - whether
 parallel work and no DMA contention make up for the A500's lower clock.
 
-Each synced to the VBL and free-running, measured the STE's way: 4 frames to settle, then 1.5 s (75 VBLs at 50 Hz).
+Each synced to the VBL and free-running, measured the STE's way: 4 frames to settle, then 5 s (250 VBLs at 50 Hz).
 The screens are interleaved (a row: the 4 planes' 40 bytes in turn, 160 bytes like the STE) and triple buffered (a
 frame is never drawn on the screen being shown or waiting to be).
 
@@ -95,5 +102,9 @@ AmigaDOS hunk executable), `adf.py` (an OFS floppy image), `compare.py` (the hea
 model on the 68000 model `m68k.py`: the blitter's area, fill and line modes) with `t_line_model.py`, `t_ami.py` (the
 line routines against references), `t_3d.py` (the 3D views' fills against the STE's Python mirrors), `t_full.py`
 (the whole program with exec / dos / graphics stubbed). `gen_ami3d.py`: the 3D views.
+
+## License
+MIT (see `LICENSE` in the folder above). The 8x8 font in `amiga/font8.py` is rendered from Liberation Mono (SIL Open Font License). The
+Kickstart ROM and Workbench are not included and not covered: use your own.
 
 (C) 2026 Francis C Bullen

@@ -67,7 +67,9 @@ class P:                                              # the ST mirrors' planes: 
 
 def run(scene, fill, frame, mode=0, big=0, live=0):
     M.ww(S['live'], live); M.ww(S['lready'], 0); M.ww(S['big'], big); M.ww(S['scene'], scene); M.ww(S['fill'], fill); M.ww(S['mode'], mode); M.ww(S['buf'], 0)
-    M.ww(S['fblt'], [0, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1][fill])
+    import gen_shade as _GS
+    FB = [0, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1] + [int(k & 1 and _GS.LOOKS[k // 2] in ('1y', 'cy', 'ry')) for k in range(16)]
+    M.ww(S['fblt'], (FB if scene != 5 else [0, 0, 0, 1, 0, 1, 0, 1, 0, 0])[fill])
     M.wl(S['drawscr'], scr0); M.mem[scr0:scr0 + 32000] = bytes(32000)
     sc = M.rl(S['scratch']); M.mem[sc:sc + 8000] = bytes(8000)
     for k in range(3): M.ww(S['cbval'] + 2 * k, 0)
@@ -273,10 +275,28 @@ print('full-screen fill', 'OK' if okf else 'DIFFERENCES')
 import gen_img as GI
 oki = True
 for f in (0, 3):
-    for fill in (0, 2, 4, 5, 6):
+    for fill in (0, 2, 3, 4, 5, 6, 7, 8):
         img, n, left = run(5, fill, f)
         ref = GI.screen(fill, f)
         diff = int((img != ref).sum())
         print('image %d %-16s %9d instructions  pixels off the reference %5d' % (f, GI.NAMES[fill], n, diff))
         if diff: oki = False
 print('flip zoom rotate', 'OK' if oki else 'DIFFERENCES')
+
+# the shaded fills (14-29: the ST's 10-25): the CPU's every look, the blitter's a-level-a-row ones - exact against
+# gen_shade's mirror
+import gen_shade as GSH
+oks = True
+CL, TL = GSH.cube_levels(), GSH.torus_levels()
+for f in frames:
+    for scene, F, L, hue in ((1, CF, CL, GSH.cube_hue), (2, TF, TL, GSH.torus_hue)):
+        fr = F[f % len(F)]
+        for k, lk in enumerate(GSH.LOOKS):
+            for fill in [14 + 2 * k] + ([15 + 2 * k] if lk in ('1y', 'cy', 'ry') else []):
+                ref = P(); GSH.shade_fill(ref, fr, L[f % len(F)], k, [hue(idx) for c, idx in fr['faces']])
+                img, n, left = run(scene, fill, f % len(F))
+                diff = int((img != ref.img()).sum())
+                print('shade %-5s frame %3d  fill %2d %-28s %8d instructions  pixels off the reference %5d'
+                      % (['', 'cube', 'torus'][scene], f, fill, GSH.NAMES[k] + (' blt' if fill & 1 else ' cpu'), n, diff))
+                if diff: oks = False
+print('shaded', 'OK' if oks else 'DIFFERENCES')

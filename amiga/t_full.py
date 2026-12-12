@@ -6,7 +6,7 @@ import gen_ami
 from amodel import AMachine
 from m68k import Exit
 ORG = 0xc00000                                     # (slow RAM, as AmigaDOS would load it)
-src = gen_ami.source(ORG).replace('MEASV\t\tequ\t75', 'MEASV\t\tequ\t3').replace('WARM\t\tequ\t4', 'WARM\t\tequ\t1')
+src = gen_ami.source(ORG).replace('MEASV\t\tequ\t250', 'MEASV\t\tequ\t3').replace('WARM\t\tequ\t4', 'WARM\t\tequ\t1').replace('add.l\t#125,d0', 'add.l\t#2,d0')
 open('/tmp/ami_f.s', 'w').write(src)
 r = subprocess.run(['/tmp/rmacb/rmac/rmac', '-fr', '-o', '/tmp/ami_f.bin', '-l*/tmp/ami_f.lst', '/tmp/ami_f.s'], capture_output=True, text=True)
 assert not r.returncode, r.stdout

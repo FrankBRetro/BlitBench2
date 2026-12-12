@@ -71,16 +71,16 @@ runone() {   # chip | fast: its own copy of run/ (run_chip/, run_fast/), its own
     echo 'hard_drive_0_label = AMILINES'
     echo 'floppy_drive_0 ='
     echo 'automatic_input_grab = 0'
-    echo 'warp_mode = 0'
+    echo 'warp_mode = 1'                           # (as fast as the host can: the timing is the emulated machine's)
   } > "$B"/amilines.fs-uae
-  echo "FS-UAE, $1 RAM ($MEMT): AMILINES runs for about 12 minutes (emulated time: the figures don't depend on the host's load), then FS-UAE is closed."
+  echo "FS-UAE, $1 RAM ($MEMT): AMILINES runs about 35 emulated minutes, in warp mode (the figures are the emulated A500's), then FS-UAE is closed."
   "$FSUAE" "$B"/amilines.fs-uae > "$B"/fs-uae.log 2>&1 &
   P=$!
   n=0
   while [ ! -s "$B"/AMILINES.TXT ] || ! grep -q '^END' "$B"/AMILINES.TXT 2>/dev/null; do
     sleep 2; n=$((n + 2))
     kill -0 $P 2>/dev/null || { echo "$1: FS-UAE ended without AMILINES.TXT (see $B/fs-uae.log)"; return 1; }
-    [ $n -gt 2400 ] && { echo "$1: no AMILINES.TXT after 40 minutes (see $B/fs-uae.log)"; kill $P; return 1; }
+    [ $n -gt 7200 ] && { echo "$1: no AMILINES.TXT after 2 hours (see $B/fs-uae.log)"; kill $P; return 1; }
   done
   sleep 3; kill $P 2>/dev/null || true
   OUT=run/AMILINES_CHIP.TXT; [ "$1" = fast ] && OUT=run/AMILINES_FAST.TXT

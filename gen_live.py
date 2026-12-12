@@ -10,7 +10,7 @@ corners from the matrix's columns (+/-: a unit cube needs no multiplies); the to
 (2 muls); lighting by the normal's dot product with the light (the torus: the light turned into the object's own
 axes once a frame, then 3 muls a face); the torus's faces sorted far to near (an insertion sort on their depths).
 The Python mirror below does the same integer sums, step for step, for the tests.
-(C) 2026 The Blitter Syndicate"""
+(C) 2026 Francis C Bullen"""
 import math
 import gen_cube as G, gen_torus as T
 

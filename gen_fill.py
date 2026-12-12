@@ -4,7 +4,7 @@ the case that should suit the STE's blitter: no source to read, the middle words
 frame. Fills: the span fills and pattern fills (fill_span / fill_pat on a one-polygon record) and the block fills:
 the whole rectangle in one blit a plane - 8: solid (HOP all ones, OP 0 or 15: nothing read but the masked end
 words), 9: the pattern (HOP halftone, OP replace where the colour has the plane; OP 0 where not).
-(C) 2026 The Blitter Syndicate"""
+(C) 2026 Francis C Bullen"""
 import gen_road as R
 
 X0, X1, Y0, Y1 = 3, 316, R.TOP, 199            # the rectangle (inclusive): both ends inside a group

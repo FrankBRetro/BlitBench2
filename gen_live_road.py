@@ -11,7 +11,7 @@ lit from either side (static light on a static world: baked, as games did) - and
   sorted - the ground first, then far to near (an insertion sort on the squared distances);
   written as the precalculated road's record (gen_road.records), so the same drawing follows.
 The Python here does the same integer sums as the 68000 code (gen_live_road.asm), step for step, for the tests.
-(C) 2026 The Blitter Syndicate"""
+(C) 2026 Francis C Bullen"""
 import math
 import numpy as np
 import gen_road as R

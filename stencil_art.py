@@ -2,7 +2,7 @@
 (4 bits a gun: the STE and the Amiga both). Screen-space stencils: each image fixed on the screen over the area the
 cube turns in (x 64-255, y 28-195), each face a window cut through to its own image.
   stencil_art.py [outdir]   -> the six images and a contact sheet (PNG, for review), and a cube frame preview
-(C) 2026 The Blitter Syndicate"""
+(C) 2026 Francis C Bullen"""
 import math, os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont

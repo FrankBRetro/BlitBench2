@@ -15,7 +15,7 @@ script for the machine options: STE, Mega ST, plain ST). Keys:
 | `B` | CPU -> blitter -> smudge, for the lines and the cube's outlines (no blitter: `CPU*`, the key does nothing) |
 | `C` | the lines -> the cube -> the torus -> the road -> the full-screen fill -> flip / zoom / rotate / shrink |
 | `V` | frame sync on / off (off: each frame shown as soon as it is drawn: it tears, but shows the raw speed) |
-| `R` | the benchmark report: every view in every method, synced and free-running, about 2 minutes, then `LINES.PDF` (Esc stops it) |
+| `R` | the benchmark report: every view in every method, synced and free-running, about 30 minutes, then `LINES.PDF` (Esc stops it) |
 | `L` | live: the cube, torus and road worked out by the 68000 every frame (no precalculated frames), or precalculated |
 | `Z` | the cube and the torus big (near full screen: the cube as tall as the 176 rows allow, the torus near the full width) or normal |
 | `F` | the cube's / torus's / road's fill: span CPU -> span blitter -> XOR CPU -> XOR blitter (the cube: -> stencil CPU -> stencil blitter) -> pattern CPU -> pattern blitter; the full-screen fill: span, pattern, block, block pattern; flip / zoom / rotate / shrink: each by the CPU and by smudge (no blitter: the CPU ones) |
@@ -116,7 +116,7 @@ rectangle in one blit a plane (X_COUNT the groups, Y_COUNT the rows, the end mas
 but the masked end words: the STE blitter's best case. The Amiga's block fills read the screen for every word (C), or
 split the rectangle: the middle D only, the two fringe columns C and D.
 
-## Flip, zoom, rotate, shrink (`C` once more)
+## Flip, zoom, rotate, shrink, light (`C` once more)
 An image (the stencils' six in turn, `gen_img.py`) redrawn every frame: flipped left to right (192 x 168), a 96 x 84
 part zoomed 2x both ways, a 128 x 128 part rotated 90 degrees clockwise, the whole image shrunk to half (every other
 pixel). Each by the CPU (byte tables for flip, zoom and shrink; for the rotation the bits shifted out of 16 source rows
@@ -131,8 +131,28 @@ word, the halftone RAM the table:
   pass for each of the 16 source columns and 16 source rows, all 8 x 8 blocks of the part in one blit (X along the
   blocks, 16 rows down a step; Y down them): 256 passes a plane, the table (one bit, shifted to its row) built for each;
 - shrink: 2 pixels of a nibble a pass into the half of a word, every other source group and row: 8 passes a plane.
-The Amiga has no table lookup in its blitter: AMILINES runs the same four by its CPU, and the rotation also by its
-blitter - the Hardware Reference Manual's RotateBits (line mode, a source word as the line's texture).
+- light (fills 8 and 9 here): smudge with span fills - a 192 x 128 pool of dithered light, 16 levels, that moves
+  across. A map of levels (one a word: 15 at the light, one less every 6 pixels away) is the source, read from a moving
+  column; the halftone RAM holds the 16 patterns of a 4 x 4 ordered (Bayer) dither for a row phase: the whole lit area
+  is 16 blits, 4 planes for each of the 4 row phases (the halftone RAM reloaded for each phase). The CPU: each word's level, its pattern, written to the 4 planes. The
+  same trick shades any span-filled polygon: a level for each word (by distance, or by depth), one blit a plane.
+The Amiga has no table lookup in its blitter: AMILINES runs the same five by its CPU, the rotation also by its blitter
+(the Hardware Reference Manual's RotateBits: line mode, a source word as the line's texture), and the zoom and shrink
+by its blitter too (two copies of the source, A masked and B shifted, a constant mask in C).
+
+## Smudge shading (`F` on the cube and the torus: fills 10-25; `./run.sh show`)
+A light level at each corner, stepped down the edges and along each row, dithered (a 4 x 4 ordered dither), no
+outline. Eight looks, each by the CPU (even fill) and the blitter (odd):
+- one plane (plane 0 only, its clear too), colour (each face a colour - planes 2-3 - of 4 shades - planes 0-1, the
+  dither between neighbouring shades), and a ramp (colours 8-15, 8 shades);
+- **by word** (a level each 16 pixels): the blitter's smudge - the level the source word's low nibble, the halftone
+  RAM the 16 patterns of a row phase, the rows in 4 passes (colour: planes 0 and 1 a pass each; the ramp: a blit a
+  plane, its 2-bit code picked by the skew);
+- **by row** (a level a row, Gouraud down the face): the row's plane words in the halftone lines, a pattern span;
+- **word x row**: by word, AND a light from above in the 3 end masks.
+`./run.sh show` plays them all: a page of text for 2.5 seconds, then the test for 5 (the report shows the same page,
+untimed, before each). The A500 (AMILINES) runs every look by its CPU, and the by-row ones by its blitter too (the
+row's words through BLTBDAT, B's DMA off: a blit a plane a row).
 
 ## The Falcon
 `./run.sh falcon` (or `./run.sh report falcon`) runs LINES on a Falcon030 in Hatari (Falcon TOS 4.0x: `TOS=`); on a
@@ -155,12 +175,15 @@ byte - `t_live.py`, `t_live_road.py`):
   inside a plane is passed as it is), projected (2 divs a corner), duplicate corners and flat polygons dropped, and
   sorted (the ground first, then far to near). About 300,000 instructions a frame - a few frames a second.
 
-The program now needs about 830 KB with its second screen (the first is TOS's own, at the top of memory) (the precalculated cube, torus and road frames are 32, 96 and 145 KB, the
-big cube and torus 32 and 96, the live road's world (the trees built live from one) and track about 25): a 1 MB machine, with little to spare.
+The program now needs about 860 KB and its second screen (the first is TOS's own, at the top of memory) (the precalculated cube, torus and road frames are 32, 96 and 145 KB, the
+big cube and torus 32 and 96, the live road's world and track about 25, the shaded fills' tables and levels about 40): a 2 MB machine
+(`run.sh` gives Hatari's STE / ST / Mega ST 2 MB, the Falcon 4).
 
 ## The report (`R`)
+Before each configuration of the synced pass a page of text says what it draws and how (`gen_pages.py`), 2.5 seconds,
+untimed (the motion waits): about 6 minutes longer.
 Every configuration - the lines (CPU / blitter / smudge at 40, 160, 255), the cube (8 fills x 3 edge methods), the big cube (6 fills x 3) and big torus (6 fills), the
-torus and the road (6 fills: span, XOR, pattern - CPU and blitter), and live (the cube 6 fills, the torus, big cube, big torus and road 4 each) - is run twice, synced to the VBL and free-running: 4 frames to settle, then about 1.5 s
+torus and the road (6 fills: span, XOR, pattern - CPU and blitter), and live (the cube 6 fills, the torus, big cube, big torus and road 4 each) - is run twice, synced to the VBL and free-running: 4 frames to settle, then about 5 s
 measured on the 200 Hz timer (frames, pixels, polygons). Each configuration starts from the same frame of its motion,
 so every method draws exactly the same lines and polygons. Then `LINES.PDF` (7 pages, A4) is written next to the
 program: the machine (the `_MCH` cookie), TOS, the blitter, the date; tables of FPS synced / free, free / sync,
@@ -196,5 +219,9 @@ lines.s` (`rmac -px -o LINEST.PRG linest.s`: with symbols for Hatari). `python3 
 FXSR, end masks, smudge as Hatari's blitter.c does it: the index is the skewed source's low 4 bits, and HOP 1 with
 SMUDGE still reads the source): connected lines, the same pixel count, erasing leaves nothing, and the smudge
 lines identical to the blitter mode's.
+
+## License
+MIT (see `LICENSE`). The 8x8 font in `amiga/font8.py` is rendered from Liberation Mono (SIL Open Font License). The
+Kickstart ROM and Workbench are not included and not covered: use your own.
 
 (C) 2026 Francis C Bullen

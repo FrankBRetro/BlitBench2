@@ -1,4 +1,4 @@
 ; RunAmiLines - from a Shell or CLI in this folder: Execute RunAmiLines
-; The benchmark takes the machine over for about 12 minutes, then prints its figures and writes AMILINES.TXT.
+; The benchmark takes the machine over for about 35 minutes, then prints its figures and writes AMILINES.TXT.
 FASTFIRST
 AMILINES

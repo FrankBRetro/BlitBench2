@@ -78,6 +78,6 @@ if __name__ == '__main__':
         '; AMILINES: true fast RAM first (if any), the benchmark, then its figures (also in AMILINES.TXT)\nFASTFIRST\nAMILINES\n')
     open(os.path.join(run, 'RunAmiLines'), 'w', newline='\n').write(
         '; RunAmiLines - from a Shell or CLI in this folder: Execute RunAmiLines\n'
-        '; The benchmark takes the machine over for about 12 minutes, then prints its figures and writes AMILINES.TXT.\n'
+        '; The benchmark takes the machine over for about 35 minutes, then prints its figures and writes AMILINES.TXT.\n'
         'FASTFIRST\nAMILINES\n')
     print('AMILINES', len(exe), 'bytes,', len(rel), 'relocations; hunks:', ', '.join(sizes))

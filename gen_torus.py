@@ -1,7 +1,7 @@
 """The torus screen for gen.py: a 12 x 8 torus (96 quads), 128 precalculated frames (corners, the box, the visible
 faces in drawing order - far to near - with their lit colours), drawn in real time: span fills over each other in
 that order, or XOR fills one face at a time through a 1-plane scratch buffer (the faces overlap: an XOR fill of all
-of them at once would XOR the overlaps away). (C) 2026 The Blitter Syndicate"""
+of them at once would XOR the overlaps away). (C) 2026 Francis C Bullen"""
 import math
 import numpy as np
 from gen_cube import _row_masked
@@ -79,7 +79,7 @@ def records(F):
         for i, (x, y) in enumerate(fr['v']): r[i * 4:i * 4 + 4] = x.to_bytes(2, 'big') + y.to_bytes(2, 'big')
         for k, v in enumerate(fr['box']): r[OFF_BOX + k * 2:OFF_BOX + 2 + k * 2] = v.to_bytes(2, 'big')
         r[OFF_N:OFF_N + 2] = len(fr['faces']).to_bytes(2, 'big')
-        for k, (c, idx) in enumerate(fr['faces']): r[OFF_F + k * 6:OFF_F + 6 + k * 6] = bytes([c, 0] + idx)
+        for k, (c, idx) in enumerate(fr['faces']): r[OFF_F + k * 6:OFF_F + 6 + k * 6] = bytes([c, 1 + (idx[0] // NV // 2) % 3] + idx)   # (+1: the band's colour, for the shaded fills)
         b += r
     return bytes(b)
 
@@ -129,7 +129,16 @@ torus_frame:
 	move.l	(sp)+,d7
 	lea	lrec,a5
 	bra.s	.lv
-.pc:	mulu	#%d,d0
+.pc:	move.w	d0,d1				; (the shaded fills: the frame's corner levels)
+	mulu	#%d,d1
+	lea	toruslev,a0
+	tst.w	big
+	beq.s	.l0
+	lea	btoruslev,a0
+.l0:	add.l	d1,a0
+	move.l	a0,objl
+	clr.w	shadd
+	mulu	#%d,d0
 	lea	torusdat,a5
 	tst.w	big
 	beq.s	.sm
@@ -392,12 +401,12 @@ torus_status:
 	dbra	d0,.c
 	lea	tline,a3
 	bra	draw_text
-''' % (REC, NFR - 1, REC, OFF_N, OFF_F, OFF_BOX, OFF_BOX + 4, F_FILL, F_FACES)
+''' % (REC, NFR - 1, NU * NV, REC, OFF_N, OFF_F, OFF_BOX, OFF_BOX + 4, F_FILL, F_FACES)
 
 def torus_data(a, words, bytes_):
     F = frames()
     a('\t.even')
-    a('tfilltab:\tdc.l\tfill_span_cpu,fill_span_blt,fill_xorf_cpu,fill_xorf_blt,fill_span_cpu,fill_span_blt,fill_pat_cpu,fill_pat_blt')
+    a('tfilltab:\tdc.l\tfill_span_cpu,fill_span_blt,fill_xorf_cpu,fill_xorf_blt,fill_span_cpu,fill_span_blt,fill_pat_cpu,fill_pat_blt,fill_span_cpu,fill_span_blt' + ',fill_shade' * 16)
     words('ytab40', [y * 40 for y in range(200)], 20)
     a("tline:\tdc.b\t'%s'\n\tdc.b\t'%s'" % (R1, ' ' * 40))
     a('\t.even')
