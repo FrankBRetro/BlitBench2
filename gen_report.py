@@ -1,0 +1,1000 @@
+"""The benchmark report for gen.py: R runs every view in every mode, synced to the VBL and free-running, and
+writes LINES.PDF. The PDF is built here as a template - text, tables, bar charts, the xref - with fixed-width slots
+for every number; the 68000 fills the slots from its measurements and writes the file (GEMDOS).
+(C) 2026 The Blitter Syndicate"""
+
+# ---------------------------------------------------------------- what is measured
+METH = ['CPU', 'Blitter', 'Smudge']
+FILLS = ['Span, CPU', 'Span, blitter', 'XOR, CPU', 'XOR, blitter', 'Stencil, CPU', 'Stencil, blitter', 'Pattern, CPU', 'Pattern, blitter']
+PF = (0, 1, 2, 3, 6, 7)                                    # the fills of the views without stencils (6, 7: the patterns)
+CFG = []                                                   # (scene, method, lines, fill, labels)
+for n in (40, 160, 255):
+    for m in range(3): CFG.append(dict(scene=0, mode=m, n=n, fill=0, view='Lines', a=METH[m], b=str(n)))
+for f in range(8):                                         # (4, 5: the stencils - the cube's faces windows onto images; 6, 7: the patterns)
+    for m in range(3): CFG.append(dict(scene=1, mode=m, n=40, fill=f, view='Cube', a=FILLS[f], b=METH[m]))
+for f in PF: CFG.append(dict(scene=2, mode=0, n=40, fill=f, view='Torus', a=FILLS[f], b=''))
+for f in PF: CFG.append(dict(scene=3, mode=0, n=40, fill=f, view='Road', a=FILLS[f], b=''))
+for f in PF:                                               # the same cube and torus near full screen (the 176 rows)
+    for m in range(3): CFG.append(dict(scene=1, mode=m, n=40, fill=f, big=1, view='Big cube', a=FILLS[f], b=METH[m]))
+for f in PF: CFG.append(dict(scene=2, mode=0, n=40, fill=f, big=1, view='Big torus', a=FILLS[f], b=''))
+LIVE = ('Cube live', 'Torus live', 'Big cube live', 'Big torus live', 'Road live')    # no precalculation: the 68000's maths every frame
+for f in range(6): CFG.append(dict(scene=1, mode=1, n=40, fill=f, live=1, view='Cube live', a=FILLS[f], b=METH[1]))
+for f in range(4): CFG.append(dict(scene=2, mode=0, n=40, fill=f, live=1, view='Torus live', a=FILLS[f], b=''))
+for f in range(4): CFG.append(dict(scene=1, mode=1, n=40, fill=f, big=1, live=1, view='Big cube live', a=FILLS[f], b=METH[1]))
+for f in range(4): CFG.append(dict(scene=2, mode=0, n=40, fill=f, big=1, live=1, view='Big torus live', a=FILLS[f], b=''))
+for f in range(4): CFG.append(dict(scene=3, mode=0, n=40, fill=f, live=1, view='Road live', a=FILLS[f], b=''))
+NC = len(CFG)
+def R(sync, c): return (0 if sync else 1) * NC + c        # sync first, then free
+def cidx(view, **k):
+    for i, c in enumerate(CFG):
+        if c['view'] == view and all(c[x] == v for x, v in k.items()): return i
+    raise KeyError((view, k))
+
+# ---------------------------------------------------------------- the slots
+K_FPS, K_PXS, K_PPXS, K_POLY, K_RATIO, K_BAR, K_TEXT, K_BARC = 1, 2, 3, 4, 5, 6, 7, 8
+T_MACH, T_TOS, T_BLT, T_DATE, T_TIME, T_EMU = 1, 2, 3, 4, 5, 6
+NPAGES = 7
+M_FPS, M_PPXS = 1, 3                                       # the metric a bar shows (the kind's number)
+class Slot:
+    def __init__(s, width, kind, a=0, b=0, c=0): s.width, s.kind, s.a, s.b, s.c = width, kind, a, b, c
+
+# ---------------------------------------------------------------- the PDF
+W, H = 595, 842
+CW = 0.6                                                   # Courier: a character is 0.6 of the size
+def esc(t): return t.replace('\\', '\\\\').replace('(', '\\(').replace(')', '\\)')
+def col(c): return '%.3f %.3f %.3f' % c
+INK, GREY, LIGHT = (0.1, 0.1, 0.12), (0.45, 0.45, 0.5), (0.93, 0.94, 0.96)
+CCPU, CBLT, CSMU, CAMI = (0.55, 0.55, 0.6), (0.2, 0.42, 0.8), (0.95, 0.55, 0.12), (0.8, 0.2, 0.2)
+CSYNC, CFREE = (0.62, 0.75, 0.92), (0.16, 0.36, 0.7)
+
+class Page:
+    def __init__(s): s.seg = []
+    def raw(s, t): s.seg.append(t)
+    def text(s, x, y, t, f='F1', size=9, c=INK):
+        s.raw('BT /%s %g Tf %s rg %g %g Td (%s) Tj ET\n' % (f, size, col(c), x, y, esc(t)))
+    def slot(s, x, y, sl, size=9, c=INK, right=True):
+        """a slot in Courier; x = its right edge (right=True) or its left"""
+        if right: x = x - sl.width * size * CW
+        s.raw('BT /F3 %g Tf %s rg %.1f %g Td (' % (size, col(c), x, y)); s.seg.append(sl); s.raw(') Tj ET\n')
+    def rect(s, x, y, w, h, c):
+        s.raw('%s rg %g %g %g %g re f\n' % (col(c), x, y, w, h))
+    def bar(s, x, y, h, c, sl):
+        s.raw('%s rg %g %g ' % (col(c), x, y)); s.seg.append(sl); s.raw(' %g re f\n' % h)
+    def line(s, x0, y0, x1, y1, c=GREY, w=0.5):
+        s.raw('%s RG %g w %g %g m %g %g l S\n' % (col(c), w, x0, y0, x1, y1))
+
+def header(p, title, sub, page):
+    p.rect(0, H - 64, W, 64, (0.12, 0.16, 0.24))
+    p.text(40, H - 38, 'LINES', 'F2', 24, (1, 1, 1))
+    p.text(118, H - 38, title, 'F1', 16, (0.85, 0.9, 1))
+    p.text(40, H - 54, sub, 'F1', 8.5, (0.7, 0.76, 0.86))
+    p.text(W - 40 - 6 * 8, H - 54, 'page %d of %d' % (page, NPAGES), 'F1', 8, (0.7, 0.76, 0.86))
+    p.text(40, 24, '(C) 2026 The Blitter Syndicate  -  written by LINES.PRG on the machine itself', 'F1', 7.5, GREY)
+
+def table(p, x0, y, cols, rows, size=8.5, rowh=13.5):
+    """cols: (title, x, kind 'l' text left at x / 'r' slot right edge at x); rows: lists of str or Slot"""
+    p.rect(x0 - 6, y - 4, W - 2 * x0 + 12, rowh + 2, (0.86, 0.89, 0.95))
+    for t, x, k in cols:
+        if k == 'l': p.text(x, y, t, 'F2', size)
+        else: p.text(x - len(t) * size * 0.52, y, t, 'F2', size)
+    y -= rowh + 2
+    for i, r in enumerate(rows):
+        if i % 2: p.rect(x0 - 6, y - 4, W - 2 * x0 + 12, rowh, LIGHT)
+        for (t, x, k), v in zip(cols, r):
+            if isinstance(v, Slot): p.slot(x, y, v, size)
+            elif k == 'l': p.text(x, y, v, 'F1', size)
+            else: p.text(x - len(v) * size * 0.5, y, v, 'F1', size)
+        y -= rowh
+    return y
+
+BARW = 330
+def page1():
+    p = Page()
+    header(p, 'benchmark report', 'every view, every method: synced to the VBL and free-running', 1)
+    y = H - 92
+    p.text(40, y, 'Machine', 'F2', 9); p.slot(85, y, Slot(9, K_TEXT, T_MACH), 9, right=False)
+    p.text(160, y, 'TOS', 'F2', 9); p.slot(183, y, Slot(4, K_TEXT, T_TOS), 9, right=False)
+    p.text(225, y, 'Blitter', 'F2', 9); p.slot(260, y, Slot(3, K_TEXT, T_BLT), 9, right=False)
+    p.text(300, y, 'Run', 'F2', 9); p.slot(322, y, Slot(10, K_TEXT, T_DATE), 9, right=False)
+    p.slot(385, y, Slot(5, K_TEXT, T_TIME), 9, right=False)
+    p.text(425, y, 'On', 'F2', 9); p.slot(442, y, Slot(22, K_TEXT, T_EMU), 8, right=False)
+    y -= 20
+    for t in ['Each configuration runs for 4 frames to settle, then about 1.5 seconds is measured (the 200 Hz timer).',
+              'Sync: each frame waits for the VBL before the next is drawn, as a demo would (at most 50 fps).',
+              'Free: each frame is shown as soon as it is drawn and the next started straight away (it tears; it measures',
+              'the drawing itself). A pixel: each line counts max(|dx|, |dy|) + 1, the erased lines as well as the drawn ones.',
+              'A plane-pixel: a pixel in one bitplane; each pixel here is a write to all 4 planes, so plane-pixels = 4 x pixels -',
+              'the measure of a single-plane line drawer such as the Amiga blitter\'s line mode.']:
+        p.text(40, y, t, 'F1', 8.5, (0.25, 0.25, 0.3)); y -= 11.5
+    y -= 14
+    p.text(40, y, 'Lines: Bresenham on the CPU, blitter column patterns, smudge (de Bruijn halftone)', 'F2', 11); y -= 20
+    cols = [('Method', 46, 'l'), ('Lines', 122, 'r'), ('FPS sync', 182, 'r'), ('FPS free', 236, 'r'), ('free/sync', 292, 'r'),
+            ('Pixels/s', 360, 'r'), ('Plane-px/s', 440, 'r'), ('vs CPU', 500, 'r'), ('vs blitter', 556, 'r')]
+    rows = []
+    for n in (40, 160, 255):
+        for m in range(3):
+            c = cidx('Lines', mode=m, n=n); cc = cidx('Lines', mode=0, n=n); cb = cidx('Lines', mode=1, n=n)
+            rows.append([METH[m], str(n), Slot(6, K_FPS, R(1, c)), Slot(6, K_FPS, R(0, c)), Slot(5, K_RATIO, R(0, c), R(1, c)),
+                         Slot(7, K_PXS, R(0, c)), Slot(8, K_PPXS, R(0, c)),
+                         Slot(5, K_RATIO, R(0, c), R(0, cc)) if m else '-', Slot(5, K_RATIO, R(0, c), R(0, cb)) if m == 2 else '-'])
+    y = table(p, 46, y, cols, rows)
+    y -= 22
+    p.text(40, y, 'Plane-pixels a second, free-running', 'F2', 11)
+    p.text(250, y, '(the Amiga blitter\'s line mode: about 1,000,000)', 'F1', 8.5, GREY); y -= 18
+    X0 = 150
+    for n in (40, 160, 255):
+        p.text(40, y - 1, '%d lines' % n, 'F2', 8.5)
+        for m in range(3):
+            c = cidx('Lines', mode=m, n=n)
+            p.text(95, y, METH[m], 'F1', 8)
+            p.rect(X0, y - 1, BARW, 9, (0.95, 0.95, 0.97))
+            p.bar(X0, y - 1, 9, (CCPU, CBLT, CSMU)[m], Slot(5, K_BAR, R(0, c), 1, M_PPXS))
+            p.slot(W - 40, y, Slot(8, K_PPXS, R(0, c)), 8)
+            y -= 12
+        y -= 5
+    p.text(95, y, 'Amiga', 'F1', 8, CAMI)
+    p.rect(X0, y - 1, BARW, 9, (0.95, 0.95, 0.97))
+    p.bar(X0, y - 1, 9, CAMI, Slot(5, K_BARC, 1000, 1, M_PPXS))
+    p.text(W - 40 - 9 * 8 * 0.5, y, '1000000', 'F3', 8, CAMI)
+    y -= 30
+    p.text(40, y, 'Compared (free-running)', 'F2', 11); y -= 16
+    for n in (40, 160, 255):
+        c0, c1, c2 = (cidx('Lines', mode=m, n=n) for m in range(3))
+        p.text(40, y, '%d lines:' % n, 'F2', 8.5)
+        p.text(95, y, 'blitter vs CPU', 'F1', 8.5); p.slot(195, y, Slot(5, K_RATIO, R(0, c1), R(0, c0)), 8.5); p.text(197, y, 'x', 'F1', 8.5)
+        p.text(225, y, 'smudge vs CPU', 'F1', 8.5); p.slot(320, y, Slot(5, K_RATIO, R(0, c2), R(0, c0)), 8.5); p.text(322, y, 'x', 'F1', 8.5)
+        p.text(350, y, 'smudge vs blitter', 'F1', 8.5); p.slot(458, y, Slot(5, K_RATIO, R(0, c2), R(0, c1)), 8.5); p.text(460, y, 'x', 'F1', 8.5)
+        y -= 13
+    return p
+
+def page2():
+    p = Page()
+    header(p, 'benchmark report: 3D', 'the cube (convex: one XOR fill for all its faces), the torus and the road (faces overlap: one at a time)', 2)
+    y = H - 96
+    p.text(40, y, '3D: precalculated, drawn live: span, XOR or stencil fill, by the CPU or the blitter', 'F2', 11); y -= 20
+    cols = [('View', 46, 'l'), ('Fill', 92, 'l'), ('Edges', 172, 'l'), ('Polygons', 268, 'r'), ('FPS sync', 330, 'r'),
+            ('FPS free', 386, 'r'), ('free/sync', 446, 'r'), ('vs span CPU', 520, 'r')]
+    rows = []
+    for i, c in enumerate(CFG):
+        if c['view'] not in ('Cube', 'Torus', 'Road') or c['fill'] >= 6: continue
+        base = cidx(c['view'], fill=0, mode=c['mode']) if c['view'] == 'Cube' else cidx(c['view'], fill=0)
+        rows.append([c['view'], c['a'], c['b'] if c['view'] == 'Cube' else '-', Slot(4, K_POLY, R(0, i)),
+                     Slot(6, K_FPS, R(1, i)), Slot(6, K_FPS, R(0, i)), Slot(5, K_RATIO, R(0, i), R(1, i)),
+                     Slot(5, K_RATIO, R(0, i), R(0, base)) if c['fill'] else '-'])
+    y = table(p, 46, y, cols, rows)
+    y -= 24
+    p.text(40, y, 'Compared (free-running)', 'F2', 11); y -= 16
+    def cmp_line(y, label, pairs):
+        p.text(40, y, label, 'F2', 8.5); x = 82
+        for t, a, b in pairs:
+            p.text(x, y, t, 'F1', 8.5); x2 = x + 138
+            p.slot(x2, y, Slot(5, K_RATIO, R(0, a), R(0, b)), 8.5); p.text(x2 + 2, y, 'x', 'F1', 8.5); x += 168
+        return y - 13
+    for v in ('Cube', 'Torus', 'Road'):
+        k = dict(mode=0) if v == 'Cube' else {}
+        f = [cidx(v, fill=i, **k) for i in range(4)]
+        y = cmp_line(y, v + ':', [('span: blitter vs CPU', f[1], f[0]), ('XOR: blitter vs CPU', f[3], f[2]),
+                                  ('blitter: XOR vs span', f[3], f[1])])
+    y = cmp_line(y, 'Stencil:', [('cube, blitter vs CPU', cidx('Cube', fill=5, mode=0), cidx('Cube', fill=4, mode=0)),
+                                 ('vs span, CPU', cidx('Cube', fill=4, mode=0), cidx('Cube', fill=0, mode=0)),
+                                 ('vs span, blitter', cidx('Cube', fill=5, mode=0), cidx('Cube', fill=1, mode=0))])
+    cb = [cidx('Cube', fill=1, mode=m) for m in range(3)]
+    y = cmp_line(y, 'Edges:', [('cube, blitter vs CPU', cb[1], cb[0]), ('smudge vs CPU', cb[2], cb[0]), ('smudge vs blitter', cb[2], cb[1])])
+    y -= 12
+    for t in ['The cube is convex, so its XOR fill toggles every visible edge once (with the XOR of its two faces\' colours)',
+              'and fills all 4 planes down its box in one pass. The torus and the road hide parts of themselves, so XOR has to',
+              'go a polygon at a time through a 1-plane scratch buffer (fill, 4 plane blits, clear: 6 blits a polygon), while',
+              'the span fill just draws far to near. Edges are the cube\'s outlines, drawn with the line method named.',
+              'Stencil: each cube face a window onto its own fixed 16-colour image - the face\'s spans (as the span fill\'s)',
+              'copied from the image under the end masks: the CPU two planes a long, or a blit a span with the image as source.']:
+        p.text(40, y, t, 'F1', 8.5, (0.25, 0.25, 0.3)); y -= 11.5
+    return p
+
+def page3():
+    p = Page()
+    header(p, 'benchmark report: 3D charts', 'frames a second: synced (light) and free-running (dark); the bars scaled per view', 3)
+    y = H - 96
+    X0 = 175; BW = 290
+    p.rect(40, y - 2, 8, 8, CSYNC); p.text(52, y - 1, 'sync', 'F1', 8.5)
+    p.rect(90, y - 2, 8, 8, CFREE); p.text(102, y - 1, 'free', 'F1', 8.5)
+    y -= 22
+    group = {'Cube': 2, 'Torus': 3, 'Road': 4}
+    for v in ('Cube', 'Torus', 'Road'):
+        p.text(40, y, v, 'F2', 11); y -= 16
+        for i, c in enumerate(CFG):
+            if c['view'] != v or c['fill'] >= 6: continue
+            p.text(40, y - 5, c['a'] + ((', ' + c['b'] + ' edges') if v == 'Cube' else ''), 'F1', 8)
+            p.bar(X0, y - 1, 7, CSYNC, Slot(5, K_BAR, R(1, i), group[v], M_FPS))
+            p.slot(W - 40, y - 1, Slot(6, K_FPS, R(1, i)), 7.5, (0.3, 0.4, 0.6))
+            p.bar(X0, y - 9, 7, CFREE, Slot(5, K_BAR, R(0, i), group[v], M_FPS))
+            p.slot(W - 40, y - 9, Slot(6, K_FPS, R(0, i)), 7.5, CFREE)
+            y -= 21
+        y -= 10
+    return p
+
+def page_big():
+    p = Page()
+    header(p, 'benchmark report: big cube, big torus', 'the same objects near full screen: the cube as tall as the 176 rows allow, the torus near the full width', 4)
+    y = H - 96
+    p.text(40, y, 'The same faces and fills, about 1.6 x the cube\'s pixels and 2.5 x the torus\'s', 'F2', 11); y -= 20
+    cols = [('View', 46, 'l'), ('Fill', 100, 'l'), ('Edges', 180, 'l'), ('Polygons', 268, 'r'), ('FPS sync', 330, 'r'),
+            ('FPS free', 386, 'r'), ('free/sync', 446, 'r'), ('vs small', 520, 'r')]
+    rows = []
+    for i, c in enumerate(CFG):
+        if c['view'] not in ('Big cube', 'Big torus') or c['fill'] >= 6: continue
+        small = cidx('Cube', fill=c['fill'], mode=c['mode']) if c['view'] == 'Big cube' else cidx('Torus', fill=c['fill'])
+        rows.append([c['view'], c['a'], c['b'] if c['view'] == 'Big cube' else '-', Slot(4, K_POLY, R(0, i)),
+                     Slot(6, K_FPS, R(1, i)), Slot(6, K_FPS, R(0, i)), Slot(5, K_RATIO, R(0, i), R(1, i)),
+                     Slot(5, K_RATIO, R(0, i), R(0, small))])
+    y = table(p, 46, y, cols, rows)
+    y -= 20
+    X0 = 175; BW = 290
+    p.rect(40, y - 2, 8, 8, CSYNC); p.text(52, y - 1, 'sync', 'F1', 8.5)
+    p.rect(90, y - 2, 8, 8, CFREE); p.text(102, y - 1, 'free', 'F1', 8.5)
+    y -= 20
+    group = {'Big cube': 5, 'Big torus': 6}
+    for v in ('Big cube', 'Big torus'):
+        p.text(40, y, v, 'F2', 11); y -= 16
+        for i, c in enumerate(CFG):
+            if c['view'] != v or c['fill'] >= 6: continue
+            p.text(40, y - 5, c['a'] + ((', ' + c['b'] + ' edges') if v == 'Big cube' else ''), 'F1', 8)
+            p.bar(X0, y - 1, 7, CSYNC, Slot(5, K_BAR, R(1, i), group[v], M_FPS))
+            p.slot(W - 40, y - 1, Slot(6, K_FPS, R(1, i)), 7.5, (0.3, 0.4, 0.6))
+            p.bar(X0, y - 9, 7, CFREE, Slot(5, K_BAR, R(0, i), group[v], M_FPS))
+            p.slot(W - 40, y - 9, Slot(6, K_FPS, R(0, i)), 7.5, CFREE)
+            y -= 21
+        y -= 8
+    p.text(40, y, '"vs small": the big view\'s rate over the small one\'s, the same fill and edges: what the extra pixels cost.', 'F1', 8.5, (0.25, 0.25, 0.3))
+    return p
+
+def page_live():
+    p = Page()
+    header(p, 'benchmark report: live 3D', 'no precalculation: the 68000 turns, projects, culls, lights and sorts every frame', 5)
+    y = H - 96
+    p.text(40, y, 'The same views and fills, the frames worked out live: the difference is the maths', 'F2', 11); y -= 20
+    cols = [('View', 46, 'l'), ('Fill', 120, 'l'), ('Polygons', 250, 'r'), ('FPS sync', 312, 'r'),
+            ('FPS free', 372, 'r'), ('precalc free', 440, 'r'), ('live / precalc', 520, 'r')]
+    rows = []
+    for i, c in enumerate(CFG):
+        if c['view'] not in LIVE: continue
+        base = c['view'][:-5]
+        k = dict(fill=c['fill'], mode=c['mode']) if 'ube' in base else dict(fill=c['fill'])
+        pre = cidx(base, **k)
+        rows.append([c['view'], c['a'], Slot(4, K_POLY, R(0, i)), Slot(6, K_FPS, R(1, i)), Slot(6, K_FPS, R(0, i)),
+                     Slot(6, K_FPS, R(0, pre)), Slot(5, K_RATIO, R(0, i), R(0, pre))])
+    y = table(p, 46, y, cols, rows, size=8, rowh=11)
+    y -= 16
+    p.rect(40, y - 2, 8, 8, CFREE); p.text(52, y - 1, 'free-running, live (the cube\'s edges by the blitter)', 'F1', 8.5)
+    y -= 16
+    X0 = 175
+    group = {'Cube live': 7, 'Torus live': 8, 'Big cube live': 9, 'Big torus live': 10, 'Road live': 11}
+    for v in LIVE:
+        p.text(40, y, v, 'F2', 9); y -= 11
+        for i, c in enumerate(CFG):
+            if c['view'] != v: continue
+            p.text(52, y - 5, c['a'], 'F1', 7.5)
+            p.bar(X0, y - 6, 7, CFREE, Slot(5, K_BAR, R(0, i), group[v], M_FPS))
+            p.slot(W - 40, y - 6, Slot(6, K_FPS, R(0, i)), 7.5, CFREE)
+            y -= 9.5
+        y -= 8
+    for t in ['Live: a sine table (1024 steps), the rotation matrix (muls), the corners turned (the cube: the matrix\'s columns',
+              '+/-; the torus: 9 muls each), perspective (muls, divs), the faces seen (the cube: the normal\'s z; the torus: the',
+              'sign of the projected diagonals\' cross product), lit (a dot product), the torus\'s faces sorted far to near. The road:',
+              'the camera from the track (a square root, divs), the car built, 850 polygons culled by distance and facing, turned,',
+              'clipped in 3D to the near plane and the 4 sides, projected, the duplicates and flat ones dropped, sorted (insertion).']:
+        p.text(40, y, t, 'F1', 8, (0.25, 0.25, 0.3)); y -= 10.5
+    return p
+
+def page_pattern():
+    p = Page()
+    header(p, 'benchmark report: pattern fills', 'the face\'s colour through a 16 x 16 pattern fixed to the screen: the CPU, or the blitter\'s halftone RAM', 6)
+    y = H - 96
+    p.text(40, y, 'Pattern fills: the spans as the span fill\'s, each row\'s plane words from the pattern', 'F2', 11); y -= 20
+    cols = [('View', 46, 'l'), ('Fill', 104, 'l'), ('Edges', 184, 'l'), ('Polygons', 268, 'r'), ('FPS sync', 330, 'r'),
+            ('FPS free', 386, 'r'), ('free/sync', 446, 'r'), ('vs plain span', 520, 'r')]
+    rows = []; views = []
+    for i, c in enumerate(CFG):
+        if c['fill'] < 6 or c.get('live'): continue
+        if c['view'] not in views: views.append(c['view'])
+        k = dict(mode=c['mode']) if 'ube' in c['view'] else {}
+        span = cidx(c['view'], fill=c['fill'] - 6, **k)
+        rows.append([c['view'], c['a'], c['b'] if 'ube' in c['view'] else '-', Slot(4, K_POLY, R(0, i)),
+                     Slot(6, K_FPS, R(1, i)), Slot(6, K_FPS, R(0, i)), Slot(5, K_RATIO, R(0, i), R(1, i)),
+                     Slot(5, K_RATIO, R(0, i), R(0, span))])
+    y = table(p, 46, y, cols, rows, size=8, rowh=11.5)
+    y -= 14
+    p.rect(40, y - 2, 8, 8, CFREE); p.text(52, y - 1, 'free-running', 'F1', 8.5)
+    y -= 16
+    X0 = 175
+    for g, v in enumerate(views):
+        p.text(40, y, v, 'F2', 9); y -= 11
+        for i, c in enumerate(CFG):
+            if c['view'] != v or c['fill'] < 6 or c.get('live'): continue
+            p.text(52, y - 5, c['a'] + ((', ' + c['b'] + ' edges') if 'ube' in v else ''), 'F1', 7.5)
+            p.bar(X0, y - 6, 7, CFREE, Slot(5, K_BAR, R(0, i), 12 + g, M_FPS))
+            p.slot(W - 40, y - 6, Slot(6, K_FPS, R(0, i)), 7.5, CFREE)
+            y -= 9.5
+        y -= 8
+    for t in ['Pattern, CPU: each face\'s 16 rows of plane words worked out once (the pattern where the colour has the plane, else 0),',
+              'then the span fill\'s code with the row\'s words: two planes a long, the ends masked. Pattern, blitter: a blit a span as',
+              'the span blitter\'s (the 4 planes as 4 rows, HOP halftone, OP replace), the row\'s 4 plane words written into the halftone',
+              'RAM first (3 moves); the blit runs from plane 3 back to plane 0 so the halftone line counter picks them in turn.',
+              '"vs plain span": the pattern\'s rate over the plain span fill\'s, the same view, edges and CPU or blitter.']:
+        p.text(40, y, t, 'F1', 8, (0.25, 0.25, 0.3)); y -= 10.5
+    return p
+
+def page4():
+    p = Page()
+    header(p, 'benchmark report: method and summary', 'how the figures were taken, what they show, and how far to trust them', 7)
+    y = H - 92
+    def para(lines, y, size=8.5, c=(0.2, 0.2, 0.26)):
+        for t in lines: p.text(40, y, t, 'F1', size, c); y -= 11.5
+        return y - 6
+    p.text(40, y, 'Method', 'F2', 11); y -= 16
+    p.text(40, y, 'Run on:', 'F2', 8.5); p.slot(80, y, Slot(22, K_TEXT, T_EMU), 8.5, right=False)
+    p.text(230, y, '(an emulator says so through NatFeats; "hardware" means none answered)', 'F1', 8, GREY); y -= 15
+    y = para([
+        'Every figure comes from LINES.PRG itself, timed on the machine by TOS\'s 200 Hz system timer (_hz_200). Each of the',
+        '%d configurations (method x lines, fill x edges, view) is run twice - synced to the VBL, then free-running - in a fixed order:' % NC,
+        'the motion and the 3D frames restarted from the same point each time, so every method draws exactly the same lines and',
+        'polygons; 4 frames to settle, then 300 ticks (1.5 s) measured. Frames, pixels and polygons are counted over those ticks.',
+        'Pixels: each line counts max(|dx|, |dy|) + 1, the lines erased (redrawn in colour 0) as well as those drawn, since both are',
+        'the work. Plane-pixels = 4 x pixels: every pixel is written to all 4 bitplanes - the unit of a 1-plane line drawer.',
+        'Sync waits for the VBL after each frame (at most 50 fps); free starts the next frame at once, so it measures the drawing.',
+        'The status text is not drawn while measuring: only the drawing is timed (as AMILINES on the Amiga, for the comparison).',
+        'The VBL and timer interrupts run throughout, as in any program. A frame more or less in 1.5 s moves a figure by 1/75',
+        '(about 1.3%); at low frame rates that step is coarser (at 5 fps, 1 frame in 7). The blitter runs in HOG mode for line',
+        'blocks (at most 32 rows), so the CPU waits on it there; Hatari models the blitter\'s bus timing, a real STE confirms it.'], y)
+    p.text(40, y, 'The three line methods', 'F2', 11); y -= 16
+    y = para([
+        'CPU: Bresenham in 68000 code, a routine per colour and octant; steep lines write a pixel a row to 4 planes, shallow',
+        'lines gather a word\'s run in a register and write it once. Blitter: precomputed column patterns blitted in blocks of up',
+        'to 32 rows (steep) or one 16-pixel word column (shallow), one blit per plane, the 68000 only stepping block to block.',
+        'Smudge: steep lines with the halftone RAM holding the 16 one-pixel masks (a de Bruijn order); in smudge mode the low',
+        '4 bits of each source word pick the mask, so one source word a row places the pixel: 3 bus accesses a row instead of 4.'], y)
+    p.text(40, y, 'Summary (free-running unless stated)', 'F2', 11); y -= 16
+    for n in (40, 160, 255):
+        c0, c1, c2 = (cidx('Lines', mode=m, n=n) for m in range(3))
+        p.text(40, y, '%d lines:' % n, 'F2', 8.5)
+        p.text(92, y, 'fps CPU', 'F1', 8.5); p.slot(160, y, Slot(6, K_FPS, R(0, c0)), 8.5)
+        p.text(172, y, 'blitter', 'F1', 8.5); p.slot(232, y, Slot(6, K_FPS, R(0, c1)), 8.5)
+        p.text(244, y, 'smudge', 'F1', 8.5); p.slot(302, y, Slot(6, K_FPS, R(0, c2)), 8.5)
+        p.text(318, y, 'blitter/CPU', 'F1', 8.5); p.slot(400, y, Slot(5, K_RATIO, R(0, c1), R(0, c0)), 8.5)
+        p.text(412, y, 'smudge/CPU', 'F1', 8.5); p.slot(492, y, Slot(5, K_RATIO, R(0, c2), R(0, c0)), 8.5)
+        y -= 13
+    c0, c1, c2 = (cidx('Lines', mode=m, n=255) for m in range(3))
+    p.text(40, y, 'Synced, 255 lines: fps CPU', 'F1', 8.5); p.slot(190, y, Slot(6, K_FPS, R(1, c0)), 8.5)
+    p.text(200, y, 'blitter', 'F1', 8.5); p.slot(258, y, Slot(6, K_FPS, R(1, c1)), 8.5)
+    p.text(268, y, 'smudge', 'F1', 8.5); p.slot(324, y, Slot(6, K_FPS, R(1, c2)), 8.5)
+    p.text(334, y, '(of 50)', 'F1', 8.5, GREY); y -= 13
+    for v in ('Cube', 'Torus', 'Road'):
+        k = dict(mode=0) if v == 'Cube' else {}
+        f = [cidx(v, fill=i, **k) for i in range(4)]
+        p.text(40, y, v + ':', 'F2', 8.5)
+        p.text(92, y, 'best blitter fill vs span CPU: span', 'F1', 8.5); p.slot(282, y, Slot(5, K_RATIO, R(0, f[1]), R(0, f[0])), 8.5)
+        p.text(296, y, 'XOR', 'F1', 8.5); p.slot(350, y, Slot(5, K_RATIO, R(0, f[3]), R(0, f[0])), 8.5)
+        p.text(362, y, 'XOR CPU vs span CPU', 'F1', 8.5); p.slot(492, y, Slot(5, K_RATIO, R(0, f[2]), R(0, f[0])), 8.5)
+        y -= 13
+    y -= 8
+    p.text(40, y, 'Reading the figures', 'F2', 11); y -= 16
+    y = para([
+        'A ratio is the first method\'s free-running frame rate over the second\'s: above 1.00 the first is faster.',
+        'Few lines: each line\'s fixed cost dominates - for the blitter its register set-up, for the CPU the routine\'s entry -',
+        'so the ratios there show the set-up cost; many lines: the per-pixel cost, where the blitter\'s and smudge\'s savings show.',
+        'Smudge only changes steep lines (shallow ones use the blitter mode\'s), so its gain over the blitter is bounded by their share.',
+        'Synced figures cap at 50 fps: a method that reaches it is not slower than one that is cut off there - compare free-running.',
+        'The 3D views add the CPU\'s per-polygon work (edges, tables) that no filler removes, so their ratios are smaller than the',
+        'fills\' own. Plane-pixels make the line rates comparable with 1-plane drawers such as the Amiga blitter\'s line mode.'], y)
+    return p
+
+def build():
+    pages = [page1(), page2(), page3(), page_big(), page_live(), page_pattern(), page4()]
+    N = len(pages)
+    out = bytearray(); slots = []; offs = {}
+    def emit(t): out.extend(t.encode('latin-1') if isinstance(t, str) else t)
+    emit('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n')
+    def obj(n, body):
+        offs[n] = len(out); emit('%d 0 obj\n' % n); emit(body); emit('\nendobj\n')
+    F0, C0 = 3 + N, 6 + N                                  # (the fonts' objects, the contents')
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>')
+    obj(2, '<< /Type /Pages /Kids [%s] /Count %d >>' % (' '.join('%d 0 R' % (3 + k) for k in range(N)), N))
+    for k in range(N):
+        obj(3 + k, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %d %d] /Resources << /Font << /F1 %d 0 R /F2 %d 0 R '
+                   '/F3 %d 0 R >> >> /Contents %d 0 R >>' % (W, H, F0, F0 + 1, F0 + 2, C0 + k))
+    for n, f in ((F0, 'Helvetica'), (F0 + 1, 'Helvetica-Bold'), (F0 + 2, 'Courier')):
+        obj(n, '<< /Type /Font /Subtype /Type1 /BaseFont /%s /Encoding /WinAnsiEncoding >>' % f)
+    for k, p in enumerate(pages):
+        body = bytearray(); here = []
+        for sg in p.seg:
+            if isinstance(sg, Slot): here.append((len(body), sg)); body.extend(b' ' * sg.width)
+            else: body.extend(sg.encode('latin-1'))
+        offs[C0 + k] = len(out)
+        emit('%d 0 obj\n<< /Length %d >>\nstream\n' % (C0 + k, len(body)))
+        start = len(out); emit(bytes(body)); emit('\nendstream\nendobj\n')
+        for o, sg in here: slots.append((start + o, sg))
+    x = len(out)
+    NO = C0 + N
+    emit('xref\n0 %d\n0000000000 65535 f \n' % NO)
+    for n in range(1, NO): emit('%010d 00000 n \n' % offs[n])
+    emit('trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % (NO, x))
+    return bytes(out), slots
+
+# ---------------------------------------------------------------- the 68000 side
+BTICKS, BWARM = 300, 4
+PROG = 'REPORT: RUN 00 OF 00, SYNC ON   ESC STOPS'[:40]
+PROG = 'REPORT RUN 000 OF %03d SYNC ON  ESC STOPS' % (2 * NC)
+assert len(PROG) == 40
+P_RUN, P_SYNC = PROG.index('RUN ') + 7, PROG.index('SYNC ') + 5
+
+def report_asm():
+    return ''';;; ---- R: the benchmark. Every configuration (benchtab: screen, method, lines, fill, sync), synced to the VBL
+;;;      then free-running; after %d frames to settle, %d ticks (200 Hz) measured: ticks, frames, pixels, polygons
+bench_start:
+	tst.w	bench
+	bne.s	.r
+	move.w	scene,bsave			; (put back afterwards)
+	move.w	mode,bsave+2
+	move.w	nlines,bsave+4
+	move.w	fill,bsave+6
+	move.w	nosync,bsave+8
+	move.w	#1,bench
+	clr.w	bcfg
+	lea	results,a0			; no results yet
+	move.w	#%d*4-1,d0
+.c:	clr.l	(a0)+
+	dbra	d0,.c
+	bsr	bench_set
+.r:	rts
+
+;;; the configuration bcfg: set it up (skipped without a blitter if it needs one)
+bench_set:
+.again:	move.w	bcfg,d0
+	cmp.w	#%d,d0
+	bhs	bench_done
+	mulu	#10,d0
+	lea	benchtab,a0
+	add.w	d0,a0
+	move.w	(a0)+,d1			; screen
+	move.w	(a0)+,d2			; method
+	move.w	(a0)+,d3			; lines
+	move.w	(a0)+,d4			; fill
+	move.w	(a0)+,d5			; free-running
+	tst.b	hasblt
+	bne.s	.ok
+	tst.w	d2
+	bne.s	.skip
+	btst	#0,d4
+	beq.s	.ok
+.skip:	addq.w	#1,bcfg
+	bra.s	.again
+.ok:	move.w	d1,scene
+	move.w	d2,mode
+	move.w	d3,nlines
+	move.w	d4,d6
+	lsr.w	#8,d6
+	move.w	d6,d7
+	and.w	#1,d6
+	move.w	d6,big				; (the fill's high byte: big 1, live 2)
+	lsr.w	#1,d7
+	move.w	d7,live
+	and.w	#$ff,d4
+	move.w	d4,fill
+	move.w	d5,nosync
+	clr.w	cubef				; every configuration: the same frames
+	clr.w	torf
+	clr.w	roadf
+	clr.w	tick				; and the same lines: the motion from its start, the history refilled
+	move.w	#MAXN-1,d7
+.fill:	move.w	d7,-(sp)
+	bsr	step_motion
+	move.w	(sp)+,d7
+	dbra	d7,.fill
+	bsr	blt_init
+	bsr	clear_both
+	move.w	#BWARM,bwarm
+	rts
+
+;;; after each frame
+bench_step:
+	tst.w	bwarm
+	beq.s	.meas
+	subq.w	#1,bwarm
+	bne.s	.r
+	move.l	_hz_200.w,bt0			; settled: measure from here
+	move.l	frames,bf0
+	move.l	pxall,bp0
+	clr.l	bpol
+.r:	rts
+.meas:	moveq	#0,d0
+	move.w	objn,d0
+	add.l	d0,bpol				; (the polygons drawn: the 3D views)
+	move.l	_hz_200.w,d0
+	sub.l	bt0,d0
+	cmp.l	#BTICKS,d0
+	blo.s	.r
+	move.w	bcfg,d1				; the result: ticks, frames, pixels, polygons
+	lsl.w	#4,d1
+	lea	results,a0
+	add.w	d1,a0
+	move.l	d0,(a0)+
+	move.l	frames,d0
+	sub.l	bf0,d0
+	move.l	d0,(a0)+
+	move.l	pxall,d0
+	sub.l	bp0,d0
+	move.l	d0,(a0)+
+	move.l	bpol,(a0)
+	addq.w	#1,bcfg
+	bra	bench_set
+
+;;; all measured: the report written, the settings put back
+bench_done:
+	bsr	write_report
+	move.w	d0,bmsg				; (0: written, else the GEMDOS error)
+	move.w	#$a0fe,d7			; HOOK: the report written (run.sh report quits Hatari here)
+	move.w	#1,quit				; and LINES ends
+	move.w	#150,bmsgt
+bench_stop:
+	clr.w	bench
+	move.w	bsave,scene
+	move.w	bsave+2,mode
+	move.w	bsave+4,nlines
+	move.w	bsave+6,fill
+	move.w	bsave+8,nosync
+	clr.w	big
+	clr.w	live
+	bsr	blt_init
+	bra	clear_both
+
+;;; the progress (or the outcome) over the status's second row
+bench_show:
+	tst.w	bench
+	beq.s	.msg
+	move.w	bcfg,d0
+	addq.w	#1,d0
+	lea	btxt+%d,a0
+	moveq	#3,d1
+	bsr	putnum
+	lea	btxt+%d,a0
+	move.b	#'O',(a0)+
+	move.b	#'N',(a0)+
+	move.b	#' ',(a0)
+	tst.w	nosync
+	beq.s	.s
+	lea	btxt+%d,a0
+	move.b	#'O',(a0)+
+	move.b	#'F',(a0)+
+	move.b	#'F',(a0)
+.s:	lea	btxt,a3
+	bra.s	.draw
+.msg:	tst.w	bmsgt
+	beq.s	.r
+	subq.w	#1,bmsgt
+	lea	btxt_ok,a3
+	tst.w	bmsg
+	beq.s	.draw
+	lea	btxt_err,a3
+.draw:	move.l	drawscr,a2
+	lea	12*160(a2),a2
+	bra	draw_row
+.r:	rts
+
+;;; ---- the report: the template's slots filled, LINES.PDF written. d0 = 0, or the GEMDOS error
+write_report:
+	lea	gmax,a0				; the bar groups' longest
+	moveq	#15,d0
+.gc:	clr.l	(a0)+
+	dbra	d0,.gc
+	lea	slots,a5
+	move.w	#NSLOTS-1,d7
+.g:	move.b	5(a5),d0
+	cmp.b	#%d,d0
+	beq.s	.gb
+	cmp.b	#%d,d0
+	bne.s	.gn
+.gb:	bsr	slot_value
+	move.w	8(a5),d1			; its group
+	lsl.w	#2,d1
+	lea	gmax,a0
+	cmp.l	0(a0,d1.w),d0
+	bls.s	.gn
+	move.l	d0,0(a0,d1.w)
+.gn:	lea	12(a5),a5
+	dbra	d7,.g
+	lea	slots,a5			; each slot
+	move.w	#NSLOTS-1,d7
+.s:	move.l	(a5),a0
+	add.l	#reptpl,a0			; the field
+	moveq	#0,d6
+	move.b	4(a5),d6			; its width
+	move.b	5(a5),d0
+	cmp.b	#%d,d0
+	beq.s	.txt
+	cmp.b	#%d,d0
+	beq.s	.bar
+	cmp.b	#%d,d0
+	beq.s	.bar
+	bsr	slot_value			; a number: FPS and ratios with 2 decimals
+	moveq	#0,d2
+	move.b	5(a5),d1
+	cmp.b	#%d,d1
+	beq.s	.f2
+	cmp.b	#%d,d1
+	bne.s	.f0
+.f2:	moveq	#2,d2
+.f0:	bsr	fmt
+	bra.s	.nx
+.bar:	bsr	slot_value			; a bar: the width, from its group's longest
+	move.w	8(a5),d1
+	lsl.w	#2,d1
+	lea	gmax,a0
+	move.l	0(a0,d1.w),d1
+	bsr	barw
+	move.l	(a5),a0
+	add.l	#reptpl,a0
+	moveq	#0,d2
+	moveq	#0,d3
+	bsr	fmt
+	bra.s	.nx
+.txt:	bsr	slot_text
+.nx:	lea	12(a5),a5
+	dbra	d7,.s
+	clr.w	-(sp)				; Fcreate
+	pea	rep_name
+	move.w	#$3c,-(sp)
+	trap	#1
+	addq.l	#8,sp
+	tst.l	d0
+	bmi.s	.err
+	move.w	d0,d7
+	pea	reptpl				; Fwrite
+	move.l	#REPLEN,-(sp)
+	move.w	d7,-(sp)
+	move.w	#$40,-(sp)
+	trap	#1
+	lea	12(sp),sp
+	move.l	d0,d6
+	move.w	d7,-(sp)			; Fclose
+	move.w	#$3e,-(sp)
+	trap	#1
+	addq.l	#4,sp
+	cmp.l	#REPLEN,d6
+	bne.s	.err
+	moveq	#0,d0
+	rts
+.err:	moveq	#1,d0
+	rts
+
+;;; the slot at a5: its number in d0.l, d3 = 1 if it has none (a configuration not run)
+slot_value:
+	moveq	#0,d3
+	move.b	5(a5),d0
+	move.w	6(a5),d1			; a
+	cmp.b	#%d,d0				; a constant (thousands)
+	bne.s	.n8
+	moveq	#0,d0
+	move.w	d1,d0
+	mulu	#1000,d0
+	rts
+.n8:	cmp.b	#%d,d0				; a bar: the metric in c
+	bne.s	.n6
+	move.b	11(a5),d0
+.n6:	cmp.b	#%d,d0				; a ratio: FPS(a) * 100 / FPS(b)
+	bne.s	.n5
+	move.w	8(a5),d1
+	bsr	m_fps
+	tst.w	d3
+	bne.s	.none
+	move.l	d0,-(sp)
+	move.w	6(a5),d1
+	bsr	m_fps
+	move.l	(sp)+,d1
+	tst.w	d3
+	bne.s	.none
+	tst.l	d1
+	beq.s	.none
+	cmp.l	#$ffff,d1
+	bhi.s	.none
+	mulu	#100,d0
+	bra	div32
+.n5:	cmp.b	#%d,d0
+	beq	m_fps
+	cmp.b	#%d,d0
+	beq	m_pxs
+	cmp.b	#%d,d0
+	beq	m_ppxs
+	cmp.b	#%d,d0
+	beq	m_poly
+.none:	moveq	#1,d3
+	moveq	#0,d0
+	rts
+
+;;; the result d1: a1 = it, d3 = 1 if not run
+m_res:	lsl.w	#4,d1
+	lea	results,a1
+	add.w	d1,a1
+	moveq	#0,d3
+	tst.l	4(a1)
+	bne.s	.r
+	moveq	#1,d3
+.r:	tst.w	d3				; (ne: not run)
+	rts
+m_fps:	bsr	m_res				; frames * 20000 / ticks: FPS x 100
+	bne.s	m_no
+	move.l	4(a1),d0
+	mulu	#20000,d0
+	move.w	2(a1),d1
+	bra	div32
+m_pxs:	bsr	m_res				; pixels * 200 / ticks
+	bne.s	m_no
+	move.l	8(a1),d0
+	move.w	2(a1),d1
+	bsr	div32
+	move.w	d1,-(sp)
+	mulu	#200,d0
+	move.l	d0,-(sp)
+	moveq	#0,d0
+	move.w	4(sp),d0
+	mulu	#200,d0
+	move.w	2(a1),d1
+	bsr	div32
+	add.l	(sp)+,d0
+	addq.l	#2,sp
+	rts
+m_ppxs:	bsr	m_pxs
+	add.l	d0,d0
+	add.l	d0,d0
+	rts
+m_poly:	bsr	m_res				; polygons / frames
+	bne.s	m_no
+	move.l	12(a1),d0
+	move.w	6(a1),d1
+	bra	div32
+m_no:	moveq	#0,d0
+	rts
+
+;;; d0.l / d1.w -> d0.l, the remainder in d1.w
+div32:	movem.l	d2-d3,-(sp)
+	moveq	#0,d2
+	swap	d0
+	move.w	d0,d2
+	divu	d1,d2
+	move.w	d2,d3
+	swap	d0
+	move.w	d0,d2
+	divu	d1,d2
+	swap	d3
+	move.w	d2,d3
+	swap	d2
+	move.w	d2,d1
+	move.l	d3,d0
+	movem.l	(sp)+,d2-d3
+	rts
+
+;;; d0 = the value, d1.l = its group's longest: d0 = the bar's width (%d at the longest)
+barw:	tst.l	d1
+	beq.s	.z
+.s:	cmp.l	#$7fff,d1
+	bls.s	.ok
+	lsr.l	#1,d1
+	lsr.l	#1,d0
+	bra.s	.s
+.ok:	mulu	#%d,d0
+	bra	div32
+.z:	moveq	#0,d0
+	rts
+
+;;; a0 = the field, d6 = its width, d0.l = the value, d2 = decimals, d3 = 1: none ('-'); right aligned
+fmt:	move.l	a0,a1
+	move.w	d6,d4
+	subq.w	#1,d4
+.sp:	move.b	#' ',(a1)+
+	dbra	d4,.sp
+	tst.w	d3
+	beq.s	.num
+	move.b	#'-',-1(a1)
+	rts
+.num:	moveq	#0,d5				; the digits so far
+.dl:	cmp.l	a0,a1
+	bls.s	.r
+	cmp.w	d2,d5				; the decimal point
+	bne.s	.nd
+	tst.w	d2
+	beq.s	.nd
+	move.b	#'.',-(a1)
+	cmp.l	a0,a1
+	bls.s	.r
+.nd:	moveq	#10,d1
+	bsr	div32
+	add.b	#'0',d1
+	move.b	d1,-(a1)
+	addq.w	#1,d5
+	tst.l	d0
+	bne.s	.dl
+	cmp.w	d2,d5				; (0.05: a 0 before the point)
+	bls.s	.dl
+.r:	rts
+
+;;; a text slot (a5): the machine, TOS, the blitter, the date, the time
+slot_text:
+	move.l	(a5),a0
+	add.l	#reptpl,a0
+	move.w	6(a5),d0
+	cmp.w	#6,d0				; (T_EMU: the emulator's name, or 'hardware')
+	bne.s	.t1
+	lea	emu_name,a1
+	moveq	#21,d0
+.e:	move.b	(a1)+,d1
+	beq.s	.ep
+	move.b	d1,(a0)+
+	dbra	d0,.e
+	rts
+.ep:	move.b	#' ',(a0)+
+	dbra	d0,.ep
+	rts
+.t1:
+	cmp.w	#%d,d0
+	bne.s	.t2
+	lea	mach_st,a1			; the machine: the _MCH cookie
+	move.l	$5a0.w,d1
+	beq.s	.cp
+	move.l	d1,a2
+.ck:	move.l	(a2)+,d1
+	beq.s	.cp
+	move.l	(a2)+,d2
+	cmp.l	#'_MCH',d1
+	bne.s	.ck
+	swap	d2
+	lea	mach_ste,a1
+	cmp.w	#1,d2
+	bne.s	.m2
+	swap	d2
+	cmp.w	#$10,d2
+	bne.s	.cp
+	lea	mach_mste,a1
+	bra.s	.cp
+.m2:	lea	mach_tt,a1
+	cmp.w	#2,d2
+	beq.s	.cp
+	lea	mach_f030,a1
+	cmp.w	#3,d2
+	beq.s	.cp
+	lea	mach_st,a1
+.cp:	moveq	#8,d0
+.c1:	move.b	(a1)+,(a0)+
+	dbra	d0,.c1
+	rts
+.t2:	cmp.w	#%d,d0
+	bne.s	.t3
+	move.l	$4f2.w,a1			; TOS: the version in the OS header
+	move.w	2(a1),d1
+	move.w	d1,d0
+	lsr.w	#8,d0
+	and.w	#15,d0
+	add.b	#'0',d0
+	move.b	d0,(a0)+
+	move.b	#'.',(a0)+
+	move.w	d1,d0
+	lsr.w	#4,d0
+	and.w	#15,d0
+	add.b	#'0',d0
+	move.b	d0,(a0)+
+	and.w	#15,d1
+	add.b	#'0',d1
+	move.b	d1,(a0)
+	rts
+.t3:	cmp.w	#%d,d0
+	bne.s	.t4
+	move.b	#'y',(a0)+
+	move.b	#'e',(a0)+
+	move.b	#'s',(a0)
+	tst.b	hasblt
+	bne.s	.r
+	move.b	#'n',-2(a0)
+	move.b	#'o',-1(a0)
+	move.b	#' ',(a0)
+.r:	rts
+.t4:	cmp.w	#%d,d0
+	bne.s	.t5
+	move.l	a0,-(sp)			; the date: Tgetdate
+	move.w	#$2a,-(sp)
+	trap	#1
+	addq.l	#2,sp
+	move.l	(sp)+,a0
+	move.w	d0,d4
+	and.w	#31,d0				; day
+	bsr.s	two
+	move.b	#'/',(a0)+
+	move.w	d4,d0
+	lsr.w	#5,d0
+	and.w	#15,d0				; month
+	bsr.s	two
+	move.b	#'/',(a0)+
+	move.w	d4,d0
+	lsr.w	#8,d0
+	lsr.w	#1,d0
+	add.w	#1980,d0			; year
+	lea	4(a0),a0
+	moveq	#3,d2
+.y:	moveq	#0,d1
+	move.w	d0,d1
+	divu	#10,d1
+	move.w	d1,d0
+	swap	d1
+	add.b	#'0',d1
+	move.b	d1,-(a0)
+	dbra	d2,.y
+	rts
+.t5:	move.l	a0,-(sp)			; the time: Tgettime
+	move.w	#$2c,-(sp)
+	trap	#1
+	addq.l	#2,sp
+	move.l	(sp)+,a0
+	move.w	d0,d4
+	lsr.w	#8,d0
+	lsr.w	#3,d0				; hours
+	bsr.s	two
+	move.b	#':',(a0)+
+	move.w	d4,d0
+	lsr.w	#5,d0
+	and.w	#63,d0				; minutes
+;;; d0 (0-99) as 2 digits at (a0)+
+two:	and.l	#$ffff,d0
+	divu	#10,d0
+	add.b	#'0',d0
+	move.b	d0,(a0)+
+	swap	d0
+	add.b	#'0',d0
+	move.b	d0,(a0)+
+	rts
+''' % (BWARM, BTICKS, 2 * NC, 2 * NC,
+       P_RUN, P_SYNC, P_SYNC,
+       K_BAR, K_BARC, K_TEXT, K_BAR, K_BARC, K_FPS, K_RATIO,
+       K_BARC, K_BAR, K_RATIO, K_FPS, K_PXS, K_PPXS, K_POLY,
+       BARW, BARW, T_MACH, T_TOS, T_BLT, T_DATE)
+
+def report_data(a, words, bytes_):
+    pdf, slots = build()
+    a('\t.even')
+    v = []
+    for sync in (True, False):
+        for c in CFG: v += [c['scene'], c['mode'], c['n'], c['fill'] | (c.get('big', 0) << 8) | (c.get('live', 0) << 9),
+                            0 if sync else 1]   # (the fill's high byte: big 1, live 2)
+    words('benchtab', v, 10)
+    a('NSLOTS\tequ\t%d' % len(slots))
+    a('BTICKS\tequ\t%d\t\t\t; (the measuring: 200 Hz ticks)' % BTICKS)
+    a('BWARM\tequ\t%d\t\t\t; (frames to settle first)' % BWARM)
+    a('REPLEN\tequ\t%d' % len(pdf))
+    a('slots:')
+    for off, s in slots:
+        a('\tdc.l\t%d\n\tdc.b\t%d,%d\n\tdc.w\t%d,%d\n\tdc.b\t0,%d' % (off, s.width, s.kind, s.a, s.b, s.c))
+    a("btxt:\tdc.b\t'%s'" % PROG)
+    a("btxt_ok:\tdc.b\t'%s'" % 'REPORT WRITTEN: LINES.PDF'.ljust(40))
+    a("btxt_err:\tdc.b\t'%s'" % 'REPORT: LINES.PDF COULD NOT BE WRITTEN'.ljust(40))
+    a("rep_name:\tdc.b\t'LINES.PDF',0")
+    a("autor_name:\tdc.b\t'LINESR.INF',0")
+    a("nf_nm:\tdc.b\t'NF_NAME',0")
+    a("emu_hw:\tdc.b\t'hardware (no NatFeats)',0")
+    a("mach_st:\tdc.b\t'ST       '\nmach_ste:\tdc.b\t'STE      '\nmach_mste:\tdc.b\t'Mega STE '\nmach_tt:\tdc.b\t'TT       '\nmach_f030:\tdc.b\t'Falcon   '")
+    a('\t.even')
+    a('reptpl:')
+    for i in range(0, len(pdf), 48):
+        a('\tdc.b\t' + ','.join(str(b) for b in pdf[i:i + 48]))
+    a('\t.even')
+    return pdf, slots
+
+BSS = '''bench:	ds.w	1
+bcfg:	ds.w	1
+bwarm:	ds.w	1
+bsave:	ds.w	5
+bt0:	ds.l	1
+bf0:	ds.l	1
+bp0:	ds.l	1
+bpol:	ds.l	1
+bmsg:	ds.w	1
+bmsgt:	ds.w	1
+nosync:	ds.w	1
+pxall:	ds.l	1
+gmax:	ds.l	24
+results:	ds.l	%d
+''' % (2 * NC * 4)

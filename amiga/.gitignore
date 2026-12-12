@@ -1,0 +1,17 @@
+kick/
+run/AMILINES.TXT
+run/EMULATOR.TXT
+run/fs-uae.log
+run/amilines.fs-uae
+*.bin
+ami_*.s
+__pycache__/
+run/c/
+run/l/
+run/libs/
+run/devs/
+*.uaem
+run/AMILINES_CHIP.TXT
+run/AMILINES_FAST.TXT
+run_chip/
+run_fast/

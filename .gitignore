@@ -1,0 +1,10 @@
+__pycache__/
+.DS_Store
+lines.s
+linest.s
+lines.lst
+linest.lst
+emu/linest_*.s
+emu/linest_*.lst
+dbg/
+_to_delete/

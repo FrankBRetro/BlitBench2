@@ -1,0 +1,166 @@
+# LINES - an Atari ST / STE line intro and benchmark
+
+Lines of every colour, light (newest) to dark (oldest), sweeping in 8 changing Lissajous patterns while the
+hue turns. Every frame each line is erased (redrawn in colour 0) and drawn again, so the frame rate measures
+the line drawing: twice the line count, per frame.
+
+Run `LINES.PRG` in low resolution (colour monitor), or `./run.sh` to start it in Hatari (see the top of the
+script for the machine options: STE, Mega ST, plain ST). Keys:
+
+| Key | |
+|---|---|
+| Up / `+` / `=` | one more line (up to 255) |
+| Down / `-` | one line fewer |
+| Right / Left | ten more / fewer |
+| `B` | CPU -> blitter -> smudge, for the lines and the cube's outlines (no blitter: `CPU*`, the key does nothing) |
+| `C` | the lines -> the cube -> the torus -> the road |
+| `V` | frame sync on / off (off: each frame shown as soon as it is drawn: it tears, but shows the raw speed) |
+| `R` | the benchmark report: every view in every method, synced and free-running, about 2 minutes, then `LINES.PDF` (Esc stops it) |
+| `L` | live: the cube, torus and road worked out by the 68000 every frame (no precalculated frames), or precalculated |
+| `Z` | the cube and the torus big (near full screen: the cube as tall as the 176 rows allow, the torus near the full width) or normal |
+| `F` | the cube's / torus's / road's fill: span CPU -> span blitter -> XOR CPU -> XOR blitter (the cube: -> stencil CPU -> stencil blitter) -> pattern CPU -> pattern blitter (no blitter: the CPU ones) |
+| Esc / `Q` | quit |
+
+Status lines, e.g. `BLITTER LINES 160 VBL 2 FPS 25 FR 01234` and `PIXELS/S 123456  PLANE-PIXELS/S 0493824`: the
+method, lines, VBLs the last frame took, frames in the last second, the frame number; the pixels plotted in the last
+second (every line's max(|dx|, |dy|) + 1, the erased lines as well as the drawn ones, since both are the work), and
+the same in single-plane pixels (x 4: each pixel is a write to all 4 planes). The second figure is the one to set
+against single-plane rates such as the Amiga blitter's line mode.
+
+## The three methods
+- **CPU**: Bresenham in 68000 assembler, a routine for each colour and direction (64), so the planes' OR / AND
+  are fixed in the code. Steep lines: a pixel a row, 4 plane writes - or, where a colour's bits agree for planes
+  0 + 1 or 2 + 3 (side by side in memory), one long OR / AND for the pair (the pixel mask is kept in both halves of
+  its register; `ror.l` turns both alike). Shallow lines: the pixels of a word's run collected in a register and
+  written once per word (word writes: doubling the run for the pairs would cost about what it saves).
+- **Blitter**: precomputed column patterns, the 68000 only steps from block to block. Steep lines: blocks of up
+  to 32 rows cut where the line would leave its word; the pattern (65 slopes x 8 phases, left-aligned) is shifted
+  to the line's pixel by the skew, FXSR reading each row's preceding word so nothing leaks in. (64-row blocks
+  would need slopes in 1/128 steps to stay within 1/4 pixel: 4 times the tables.) Shallow lines: one block per
+  16-pixel word column (33 slopes x 8 phases, no skew), the end masks clipping the first and last word. Drawing:
+  one blit per plane (OR or AND NOT, from the colour). Erasing: one blit for all 4 planes (X_COUNT 4, DST_XINC 2,
+  SRC_XINC 0: the same source word for each plane). The registers are written through address registers (a2
+  SRC_ADDR, a3 DST_ADDR, a6 Y_COUNT, a4 HOP+OP as one word, a5 CTRL+SKEW as one word, the write that starts it);
+  X_COUNT, the increments and the end masks are set once a line. HOG mode.
+
+- **Smudge**: steep lines with one source word a row instead of two. The halftone RAM holds the 16 one-pixel
+  masks, ordered by a de Bruijn sequence (16 bits whose 16 four-bit windows are all different). A row's source
+  word is that sequence rotated by the row's pixel offset within the block; the skew picks the 4-bit window,
+  which SMUDGE uses as the halftone index, so the pixel lands at the block's start bit plus the row's offset.
+  No FXSR is needed (only the low word's windows are used: starts 13-15 take a window 4 lower in a second table
+  rotated 4 more), so each row costs a source read and the destination read and write: 3 bus accesses instead
+  of 4. Same blocks, same pixels as the blitter mode (checked in model.py); shallow lines use the blitter mode's.
+
+The blitter lines round some half pixels differently from the CPU's (both are within half a pixel of the true
+line), so switching method clears the screens.
+
+## The cube screen (`C`)
+A rotating cube, its maths precalculated (`gen_cube.py`: 256 frames of the 8 projected corners, the bounding box,
+the visible faces with their lit colours, and the visible edges, 128 bytes a frame); everything drawn is drawn
+live each frame:
+- the box of this buffer's previous cube cleared (CPU, or one blit with HOP 0 / OP 0 for the blitter fills);
+- the faces filled (`F` picks the filler):
+  - **span, CPU**: each face's 4 edges stepped (16.16) into left / right tables, then a row at a time: the end
+    groups masked (`w ^= (w ^ colour) & mask`, two planes per long), the middle groups written with `move.l`;
+  - **span, blitter**: the same tables, one blit per row for all 4 planes: Y_COUNT 4 with DST_YINC back to the
+    next plane's first word, so the halftone line counter steps through the planes and picks each plane's colour
+    word (HOP halftone, OP replace), the end masks clipping the ends;
+  - **XOR, CPU**: each visible edge toggles one pixel per column (x0 <= x < x1) in the planes of the XOR of its
+    faces' colours (so an edge between two faces toggles only the planes where they differ), then each row is
+    XORed with the one above, down the box: every plane filled at once;
+  - **XOR, blitter**: the same edges, then the whole fill in one blit: source = the row above, destination = the
+    row, OP S XOR D; the blitter works through the rows in order, so each row reads the row above already filled;
+  - **stencil, CPU / blitter**: each face a window onto its own 16-colour image (six original images,
+    `stencil_art.py`: 192 x 168, fixed on the screen at x 64, y 28, in the screen's layout). The face's spans as the
+    span fill's; each row's words copied from the image under the end masks - the CPU two planes a long, or one blit
+    a span (the 4 planes as 4 rows, HOP source, OP replace). The stencils' own palette; the edges white;
+  - **pattern, CPU / blitter** (every view, `PATT CPU` / `PATT BLT`): the face's colour through a 16 x 16 pattern
+    fixed to the screen (diamonds; colour 0 where the pattern is clear). The spans as the span fill's; the face's 16
+    rows of plane words worked out once (the pattern where the colour has the plane, else 0). The CPU writes each
+    row with its words (two planes a long, the ends masked); the blitter does a blit a span with the halftone RAM as
+    the source (HOP halftone, OP replace, the 4 planes as 4 rows), the row's 4 plane words written into the halftone
+    RAM first - the blit runs from plane 3 back to plane 0 (DST_YINC < 0) so the line counter takes lines 0, 15, 14,
+    13 for planes 3, 2, 1, 0. No source is read: each word is the screen's read (masked ends only) and write;
+- the visible edges outlined in their face's colour (an edge between two faces: the lighter one's) with the current
+  line method (`B`).
+
+## The torus screen (`C` again)
+A 12 x 8 torus (96 quads), 128 precalculated frames (`gen_torus.py`, 768 bytes a frame: the 96 projected corners,
+the box, the visible faces - about 45 - in drawing order, far to near, with their lit colours). Unlike the cube it
+hides parts of itself, so the faces overlap:
+- **span** (CPU / blitter): the cube's span fill, face after face in that order, the near ones over the far ones;
+- **XOR** (CPU / blitter): an XOR fill of all the faces at once would XOR the overlaps away, so a face at a time,
+  through a 1-plane scratch buffer (40 bytes a row): its 4 edges toggled in (a pixel a column), its box filled down
+  (row ^= the row above), then written into the 4 planes under its colour, and the scratch box cleared. The blitter
+  does it in 6 blits a face: the fill (OP S XOR D), a blit per plane with the scratch box as the source (OR where
+  the colour has the plane, AND NOT where not), and the clear (HOP 0, OP 0). The CPU: the fill, then each set
+  word written into the 4 planes (`w ^= (w ^ colour) & mask`) and cleared.
+
+## The road screen (`C` once more)
+A camera following a red car round a figure-of-eight circuit: a viaduct where the track crosses itself (parapets,
+the deck's edge, pillars), a bridge over a river, the road in alternating greys with red / white kerbs, trees along
+both sides (a trunk box under a 4-sided pyramid, lit). 96 precalculated frames (`gen_road.py`, 145 KB: per frame
+the polygons after 3D clipping at the near plane, projection, clipping to the screen and sorting - the flat ground
+first, then everything else far to near - about 110 polygons a frame, up to 6 corners each, inline: colour,
+$80 | corners, then x word, y byte). Drawn live each frame: the sky and the grass (the horizon stays on one row:
+the camera only turns, its tilt is fixed) by the CPU (`movem`) or the blitter (8 blits), then the polygons by the
+same four fillers as the torus (span over each other in order, or XOR a polygon at a time through the scratch
+plane), generalised to any number of corners. The road screen has its own 16-colour palette.
+
+## Live (`L`): no precalculation
+The same views with the maths done by the 68000 every frame, so the difference from the precalculated runs is the
+maths alone (the drawing is the same code, from the same record formats; the live frames match Python mirrors byte for
+byte - `t_live.py`, `t_live_road.py`):
+- **cube** (`gen_live.py`): a 1024-step sine table (2.14), the rotation matrix (muls), the 8 corners from the matrix's
+  columns (added / subtracted), perspective (8 divs), faces seen by the normal's z, lit by a dot product;
+- **torus**: 96 corners turned (9 muls each), projected (2 divs), faces seen by the sign of the projected diagonals'
+  cross product, lit, sorted far to near (insertion), the box from the corners used;
+- **road** (`gen_live_road.py`), the complex case: the camera from the track table (a square root, 2 divs), the car's
+  two boxes built, all ~850 world polygons culled by distance and facing, the rest turned into the camera's axes
+  (9 muls a corner), clipped in 3D against the near plane and the 4 sides (a div at each crossing; a polygon wholly
+  inside a plane is passed as it is), projected (2 divs a corner), duplicate corners and flat polygons dropped, and
+  sorted (the ground first, then far to near). About 300,000 instructions a frame - a few frames a second.
+
+The program now needs about 830 KB with its second screen (the first is TOS's own, at the top of memory) (the precalculated cube, torus and road frames are 32, 96 and 145 KB, the
+big cube and torus 32 and 96, the live road's world (the trees built live from one) and track about 25): a 1 MB machine, with little to spare.
+
+## The report (`R`)
+Every configuration - the lines (CPU / blitter / smudge at 40, 160, 255), the cube (8 fills x 3 edge methods), the big cube (6 fills x 3) and big torus (6 fills), the
+torus and the road (6 fills: span, XOR, pattern - CPU and blitter), and live (the cube 6 fills, the torus, big cube, big torus and road 4 each) - is run twice, synced to the VBL and free-running: 4 frames to settle, then about 1.5 s
+measured on the 200 Hz timer (frames, pixels, polygons). Each configuration starts from the same frame of its motion,
+so every method draws exactly the same lines and polygons. Then `LINES.PDF` (7 pages, A4) is written next to the
+program: the machine (the `_MCH` cookie), TOS, the blitter, the date; tables of FPS synced / free, free / sync,
+pixels and plane-pixels a second, the speed-ups (blitter vs CPU, smudge vs blitter, XOR vs span...), a plane-pixel
+chart against the Amiga blitter's line mode, and charts of the 3D views. The PDF is a template built by
+`gen_report.py` with a fixed-width slot for every number, so the ST only fills in the numbers and writes it (GEMDOS).
+
+The fourth page is the method (how the figures are taken, the methods, the error bounds), a summary of the main
+figures and ratios, and how to read them. The run is identified: an emulator with NatFeats answers with its name
+(`run.sh` starts Hatari with `--natfeats yes`); on hardware the NatFeats probe is an illegal instruction, caught, and
+the report says `hardware (no NatFeats)`. When the report is written LINES ends. `./run.sh report` (or `report megast`
+/ `report st`) writes `LINESR.INF`, so LINES starts the report straight away, and quits Hatari when it is written.
+
+## Debugging in Hatari
+`./run.sh debug` runs `LINEST.PRG` (the same program built with `AUTOTEST equ 1`) under Hatari's debugger with no
+keys needed: it steps through CPU / blitter / smudge at 40, 160 and 255 lines, then the cube's four fills with the three line
+methods, then the torus's and the road's four fills, 100 frames each, with a screenshot of each step in `dbg/shotN.png`. A CPU exception (bus / address error, illegal instruction...) or a hang stops it with
+the last 120 instructions, the registers and the stack in `dbg/console.txt` and the screen in `dbg/crash.png`.
+
+## Testing without Hatari: `emu/`
+A small 68000 + ST model in Python (`emu/m68k.py`: the CPU subset the program uses, RAM with bus errors past
+1 MB, the blitter as Hatari's blitter.c does it, stubs for the TOS calls) that runs the real program:
+- `emu/build.sh` regenerates and assembles everything, including `emu/LINESTE.PRG` (the test build with 20 frames a step).
+- `python3 emu/linetest.py cpu_line|blt_line|sm_line [n]` calls one line routine for n random lines and compares
+  every pixel with `model.py`.
+- `python3 emu/run_emu.py emu/LINESTE.PRG emu/linest_emu.lst out` runs the whole self-test (about 5 minutes):
+  a screenshot of each step, each checked pixel for pixel against the reference, and on a fault the instruction
+  history as listing lines.
+
+## Building
+`python3 gen.py` writes `lines.s` and `linest.s` (the test build) (the 64 CPU routines, the pattern tables, the palettes); `rmac -p -o LINES.PRG
+lines.s` (`rmac -px -o LINEST.PRG linest.s`: with symbols for Hatari). `python3 model.py` checks the blitter method against Bresenham with a model of the blitter (skew,
+FXSR, end masks, smudge as Hatari's blitter.c does it: the index is the skewed source's low 4 bits, and HOP 1 with
+SMUDGE still reads the source): connected lines, the same pixel count, erasing leaves nothing, and the smudge
+lines identical to the blitter mode's.
+
+(C) 2026 Francis C Bullen
