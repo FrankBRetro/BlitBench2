@@ -5,6 +5,7 @@
 #   ./run.sh st       plain ST (2MB: the program needs more than 1MB), no blitter (CPU only: CPU*)
 #   ./run.sh falcon   Falcon030, 4MB, ST low resolution through VIDEL (needs a Falcon TOS 4.0x: TOS=/path/to/tos404.img)
 #   ./run.sh build    rebuild LINES.PRG first (python3 + rmac), then as ./run.sh
+#   FAST=0 ./run.sh report                    the report at normal speed (default: fast-forward, max frameskip)
 #   ./run.sh show [ste|megast|st|falcon]     the shaded fills, each with a page of text first (Esc quits)
 #   ./run.sh report [ste|megast|st|falcon]   the benchmark report straight away (LINES.PDF, ~30 min), then Hatari quits
 #   ./run.sh trace    STE, logging every blit to trace.txt (Hatari --trace blitter: big, run it briefly)
@@ -68,7 +69,7 @@ report() {   # the benchmark report straight away, then Hatari quits (LINES.PDF)
   echo "LINES on $M: the report (fast-forward, max frameskip: the figures are the emulated machine's), then Hatari quits"
   "$HATARI" --machine $M --memsize $MEM --monitor rgb --fast-boot true ${TOS:+--tos "$TOS"} --natfeats yes $X \
        --harddrive "$PWD" --auto 'C:\LINES.PRG' --confirm-quit false --parse "$D/report_start.ini" \
-       --fast-forward true --frameskips 8 $HATARI_OPTS \
+       $( [ "${FAST:-1}" = 0 ] || echo --fast-forward true --frameskips 8 ) $HATARI_OPTS \
        < /dev/null 2>&1 | tail -3
   rm -f LINESR.INF
   ls -l LINES.PDF

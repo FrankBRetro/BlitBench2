@@ -71,7 +71,7 @@ runone() {   # chip | fast: its own copy of run/ (run_chip/, run_fast/), its own
     echo 'hard_drive_0_label = AMILINES'
     echo 'floppy_drive_0 ='
     echo 'automatic_input_grab = 0'
-    echo 'warp_mode = 1'                           # (as fast as the host can: the timing is the emulated machine's)
+    echo "warp_mode = ${WARP:-1}"                    # (WARP=0: normal speed; the timing is the emulated machine's either way)
   } > "$B"/amilines.fs-uae
   echo "FS-UAE, $1 RAM ($MEMT): AMILINES runs about 35 emulated minutes, in warp mode (the figures are the emulated A500's), then FS-UAE is closed."
   "$FSUAE" "$B"/amilines.fs-uae > "$B"/fs-uae.log 2>&1 &
