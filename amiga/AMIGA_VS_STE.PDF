@@ -51,7 +51,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 119 0 R /F2 120 0 R >> >> /Contents 3 0 R >>
 endobj
 5 0 obj
-<< /Length 16955 >>
+<< /Length 18941 >>
 stream
 0.120 0.160 0.240 rg 0 778 595 64 re f
 BT /F2 22 Tf 1.000 1.000 1.000 rg 40 804 Td (BlitBench 2) Tj ET
@@ -65,291 +65,314 @@ BT /F1 8 Tf 0.100 0.100 0.120 rg 62 754 Td (STE) Tj ET
 BT /F1 8 Tf 0.100 0.100 0.120 rg 212 754 Td (A500 \(code in slow RAM\)) Tj ET
 [2 1.5] 0 d 0.950 0.550 0.120 RG 1.6 w 340.0 757.0 m 358.0 757.0 l S [] 0 d
 BT /F1 8 Tf 0.100 0.100 0.120 rg 362 754 Td (A500, code in fast RAM) Tj ET
-BT /F2 9.5 Tf 0.100 0.100 0.120 rg 40 730 Td (Small bobs, 64 x 70, masked) Tj ET
-BT /F2 7 Tf 0.200 0.420 0.800 rg 422 730 Td (STE) Tj ET
-BT /F2 7 Tf 0.800 0.200 0.200 rg 448 730 Td (A500) Tj ET
-BT /F2 7 Tf 0.950 0.550 0.120 rg 474 730 Td (fast) Tj ET
-BT /F2 7 Tf 0.250 0.250 0.300 rg 503 730 Td (Fastest, by) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 711 Td (See-through cube) Tj ET
-0.200 0.420 0.800 rg 180 714 146.584 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 711 Td (197) Tj ET
-0.800 0.200 0.200 rg 180 710.4 228.826 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 711 Td (307) Tj ET
-0.950 0.550 0.120 rg 180 706.8 230 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 711 Td (308) Tj ET
-BT /F2 7.5 Tf 0.950 0.550 0.120 rg 503 711 Td (A500 fast +57%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 696 Td (Inside-out cube) Tj ET
-0.200 0.420 0.800 rg 180 699 146.584 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 696 Td (197) Tj ET
-0.800 0.200 0.200 rg 180 695.4 228.826 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 696 Td (307) Tj ET
-0.950 0.550 0.120 rg 180 691.8 230 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 696 Td (308) Tj ET
-BT /F2 7.5 Tf 0.950 0.550 0.120 rg 503 696 Td (A500 fast +57%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 681 Td (Three rails) Tj ET
-0.200 0.420 0.800 rg 180 684 146.952 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 681 Td (197) Tj ET
-0.800 0.200 0.200 rg 180 680.4 228.826 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 681 Td (307) Tj ET
-0.950 0.550 0.120 rg 180 676.8 230 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 681 Td (308) Tj ET
-BT /F2 7.5 Tf 0.950 0.550 0.120 rg 503 681 Td (A500 fast +57%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 666 Td (Torus) Tj ET
-0.200 0.420 0.800 rg 180 669 146.952 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 666 Td (197) Tj ET
-0.800 0.200 0.200 rg 180 665.4 228.826 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 666 Td (307) Tj ET
-0.950 0.550 0.120 rg 180 661.8 230 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 666 Td (308) Tj ET
-BT /F2 7.5 Tf 0.950 0.550 0.120 rg 503 666 Td (A500 fast +57%) Tj ET
-BT /F2 9.5 Tf 0.100 0.100 0.120 rg 40 649 Td (Large shapes, 128 x 140) Tj ET
-BT /F2 7 Tf 0.200 0.420 0.800 rg 422 649 Td (STE) Tj ET
-BT /F2 7 Tf 0.800 0.200 0.200 rg 448 649 Td (A500) Tj ET
-BT /F2 7 Tf 0.950 0.550 0.120 rg 474 649 Td (fast) Tj ET
-BT /F2 7 Tf 0.250 0.250 0.300 rg 503 649 Td (Fastest, by) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 630 Td (Cube: Spans) Tj ET
-0.200 0.420 0.800 rg 180 633 132.483 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 630 Td (87) Tj ET
-0.800 0.200 0.200 rg 180 629.4 117.454 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 630 Td (77) Tj ET
-0.950 0.550 0.120 rg 180 625.8 124.307 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 630 Td (82) Tj ET
-BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 630 Td (STE +7%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 615 Td (Cube: Masked) Tj ET
-0.200 0.420 0.800 rg 180 618 128.266 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 615 Td (84) Tj ET
-0.800 0.200 0.200 rg 180 614.4 180.76 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 615 Td (119) Tj ET
-0.950 0.550 0.120 rg 180 610.8 182.434 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 615 Td (120) Tj ET
-BT /F2 7.5 Tf 0.950 0.550 0.120 rg 503 615 Td (A500 fast +42%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 600 Td (Cube: Ghost) Tj ET
-0.200 0.420 0.800 rg 180 603 118.403 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 600 Td (78) Tj ET
-0.800 0.200 0.200 rg 180 599.4 127.103 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 600 Td (83) Tj ET
-0.950 0.550 0.120 rg 180 595.8 143.454 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 600 Td (94) Tj ET
-BT /F2 7.5 Tf 0.950 0.550 0.120 rg 503 600 Td (A500 fast +21%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 585 Td (Cube: Wobble) Tj ET
-0.200 0.420 0.800 rg 180 588 120.267 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 585 Td (79) Tj ET
-0.800 0.200 0.200 rg 180 584.4 97.7426 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 585 Td (64) Tj ET
-0.950 0.550 0.120 rg 180 580.8 102.911 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 585 Td (68) Tj ET
-BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 585 Td (STE +17%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 570 Td (Cube: XOR) Tj ET
-0.200 0.420 0.800 rg 180 573 125.724 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 570 Td (83) Tj ET
-0.800 0.200 0.200 rg 180 569.4 117.454 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 570 Td (77) Tj ET
-0.950 0.550 0.120 rg 180 565.8 124.307 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 570 Td (82) Tj ET
-BT /F2 7.5 Tf 0.450 0.450 0.500 rg 503 570 Td (same) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 555 Td (Cube: Reflection) Tj ET
-0.200 0.420 0.800 rg 180 558 124.365 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 555 Td (82) Tj ET
-0.800 0.200 0.200 rg 180 554.4 100.679 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 555 Td (66) Tj ET
-0.950 0.550 0.120 rg 180 550.8 111.94 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 555 Td (73) Tj ET
-BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 555 Td (STE +11%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 540 Td (Cube: Iris clip) Tj ET
-0.200 0.420 0.800 rg 180 543 95.0254 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 540 Td (62) Tj ET
-0.800 0.200 0.200 rg 180 539.4 67.7558 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 540 Td (44) Tj ET
-0.950 0.550 0.120 rg 180 535.8 68.9604 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 540 Td (45) Tj ET
-BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 540 Td (STE +38%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 525 Td (Cube: Shimmer) Tj ET
-0.200 0.420 0.800 rg 180 528 112.801 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 525 Td (74) Tj ET
-0.800 0.200 0.200 rg 180 524.4 84.9636 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 525 Td (56) Tj ET
-0.950 0.550 0.120 rg 180 520.8 90.7583 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 525 Td (60) Tj ET
-BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 525 Td (STE +24%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 510 Td (Cube: Sheen) Tj ET
-0.200 0.420 0.800 rg 180 513 100.743 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 510 Td (66) Tj ET
-0.800 0.200 0.200 rg 180 509.4 80.659 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 510 Td (53) Tj ET
-0.950 0.550 0.120 rg 180 505.8 95.9434 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 510 Td (63) Tj ET
-BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 510 Td (STE +5%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 495 Td (Cube: Relight) Tj ET
-0.200 0.420 0.800 rg 180 498 100.743 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 495 Td (66) Tj ET
-0.800 0.200 0.200 rg 180 494.4 80.659 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 495 Td (53) Tj ET
-0.950 0.550 0.120 rg 180 490.8 95.9434 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 495 Td (63) Tj ET
-BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 495 Td (STE +5%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 480 Td (Frustum: Spans) Tj ET
-0.200 0.420 0.800 rg 180 483 149.601 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 480 Td (98) Tj ET
-0.800 0.200 0.200 rg 180 479.4 131.584 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 480 Td (86) Tj ET
-0.950 0.550 0.120 rg 180 475.8 138.808 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 480 Td (91) Tj ET
-BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 480 Td (STE +8%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 465 Td (Frustum: Masked) Tj ET
-0.200 0.420 0.800 rg 180 468 154.033 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 465 Td (101) Tj ET
-0.800 0.200 0.200 rg 180 464.4 205.519 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 465 Td (135) Tj ET
-0.950 0.550 0.120 rg 180 460.8 205.394 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 465 Td (135) Tj ET
-BT /F2 7.5 Tf 0.800 0.200 0.200 rg 503 465 Td (A500 +33%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 450 Td (Frustum: Ghost) Tj ET
-0.200 0.420 0.800 rg 180 453 135.072 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 450 Td (89) Tj ET
-0.800 0.200 0.200 rg 180 449.4 140.582 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 450 Td (92) Tj ET
-0.950 0.550 0.120 rg 180 445.8 158.318 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 450 Td (104) Tj ET
-BT /F2 7.5 Tf 0.950 0.550 0.120 rg 503 450 Td (A500 fast +17%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 435 Td (Frustum: Wobble) Tj ET
-0.200 0.420 0.800 rg 180 438 135.179 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 435 Td (89) Tj ET
-0.800 0.200 0.200 rg 180 434.4 108.952 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 435 Td (72) Tj ET
-0.950 0.550 0.120 rg 180 430.8 115.084 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 435 Td (76) Tj ET
-BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 435 Td (STE +17%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 420 Td (Frustum: XOR) Tj ET
-0.200 0.420 0.800 rg 180 423 143.158 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 420 Td (94) Tj ET
-0.800 0.200 0.200 rg 180 419.4 131.584 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 420 Td (86) Tj ET
-0.950 0.550 0.120 rg 180 415.8 138.808 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 420 Td (91) Tj ET
-BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 420 Td (STE +3%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 405 Td (Frustum: Reflection) Tj ET
-0.200 0.420 0.800 rg 180 408 140.527 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 405 Td (92) Tj ET
-0.800 0.200 0.200 rg 180 404.4 113.157 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 405 Td (74) Tj ET
-0.950 0.550 0.120 rg 180 400.8 126.161 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 405 Td (83) Tj ET
-BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 405 Td (STE +11%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 390 Td (Frustum: Iris clip) Tj ET
-0.200 0.420 0.800 rg 180 393 105.601 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 390 Td (69) Tj ET
-0.800 0.200 0.200 rg 180 389.4 90.5274 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 390 Td (59) Tj ET
-0.950 0.550 0.120 rg 180 385.8 88.6729 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 390 Td (58) Tj ET
-BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 390 Td (STE +17%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 375 Td (Frustum: Shimmer) Tj ET
-0.200 0.420 0.800 rg 180 378 127.234 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 375 Td (84) Tj ET
-0.800 0.200 0.200 rg 180 374.4 96.098 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 375 Td (63) Tj ET
-0.950 0.550 0.120 rg 180 370.8 103.273 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 375 Td (68) Tj ET
-BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 375 Td (STE +23%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 360 Td (Frustum: Sheen) Tj ET
-0.200 0.420 0.800 rg 180 363 114.784 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 360 Td (75) Tj ET
-0.800 0.200 0.200 rg 180 359.4 91.9519 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 360 Td (60) Tj ET
-0.950 0.550 0.120 rg 180 355.8 108.13 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 360 Td (71) Tj ET
-BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 360 Td (STE +6%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 345 Td (Frustum: Relight) Tj ET
-0.200 0.420 0.800 rg 180 348 114.784 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 345 Td (75) Tj ET
-0.800 0.200 0.200 rg 180 344.4 91.9519 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 345 Td (60) Tj ET
-0.950 0.550 0.120 rg 180 340.8 108.13 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 345 Td (71) Tj ET
-BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 345 Td (STE +6%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 330 Td (Torus: Spans) Tj ET
-0.200 0.420 0.800 rg 180 333 85.8195 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 330 Td (56) Tj ET
-0.800 0.200 0.200 rg 180 329.4 85.7832 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 330 Td (56) Tj ET
-0.950 0.550 0.120 rg 180 325.8 89.1545 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 330 Td (59) Tj ET
-BT /F2 7.5 Tf 0.950 0.550 0.120 rg 503 330 Td (A500 fast +4%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 315 Td (Torus: Masked) Tj ET
-0.200 0.420 0.800 rg 180 318 185.668 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 315 Td (122) Tj ET
-0.800 0.200 0.200 rg 180 314.4 229.042 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 315 Td (150) Tj ET
-0.950 0.550 0.120 rg 180 310.8 230 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 315 Td (151) Tj ET
-BT /F2 7.5 Tf 0.950 0.550 0.120 rg 503 315 Td (A500 fast +24%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 300 Td (Torus: Ghost) Tj ET
-0.200 0.420 0.800 rg 180 303 78.6356 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 300 Td (52) Tj ET
-0.800 0.200 0.200 rg 180 299.4 91.9647 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 300 Td (60) Tj ET
-0.950 0.550 0.120 rg 180 295.8 100.149 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 300 Td (66) Tj ET
-BT /F2 7.5 Tf 0.950 0.550 0.120 rg 503 300 Td (A500 fast +27%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 285 Td (Torus: Wobble) Tj ET
-0.200 0.420 0.800 rg 180 288 78.7777 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 285 Td (52) Tj ET
-0.800 0.200 0.200 rg 180 284.4 67.7702 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 285 Td (44) Tj ET
-0.950 0.550 0.120 rg 180 280.8 71.0298 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 285 Td (47) Tj ET
-BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 285 Td (STE +11%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 270 Td (Torus: XOR) Tj ET
-0.200 0.420 0.800 rg 180 273 87.805 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 270 Td (58) Tj ET
-0.800 0.200 0.200 rg 180 269.4 85.7832 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 270 Td (56) Tj ET
-0.950 0.550 0.120 rg 180 265.8 89.1545 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 270 Td (59) Tj ET
-BT /F2 7.5 Tf 0.450 0.450 0.500 rg 503 270 Td (same) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 255 Td (Torus: Reflection) Tj ET
-0.200 0.420 0.800 rg 180 258 85.2141 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 255 Td (56) Tj ET
-0.800 0.200 0.200 rg 180 254.4 73.2349 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 255 Td (48) Tj ET
-0.950 0.550 0.120 rg 180 250.8 85.519 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 255 Td (56) Tj ET
-BT /F2 7.5 Tf 0.450 0.450 0.500 rg 503 255 Td (same) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 240 Td (Torus: Iris clip) Tj ET
-0.200 0.420 0.800 rg 180 243 52.1746 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 240 Td (34) Tj ET
-0.800 0.200 0.200 rg 180 239.4 47.2231 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 240 Td (31) Tj ET
-0.950 0.550 0.120 rg 180 235.8 41.4769 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 240 Td (27) Tj ET
-BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 240 Td (STE +10%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 225 Td (Torus: Shimmer) Tj ET
-0.200 0.420 0.800 rg 180 228 79.815 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 225 Td (52) Tj ET
-0.800 0.200 0.200 rg 180 224.4 53.3293 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 225 Td (35) Tj ET
-0.950 0.550 0.120 rg 180 220.8 58.1247 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 225 Td (38) Tj ET
-BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 225 Td (STE +37%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 210 Td (Torus: Sheen) Tj ET
-0.200 0.420 0.800 rg 180 213 62.3717 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 210 Td (41) Tj ET
-0.800 0.200 0.200 rg 180 209.4 51.589 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 210 Td (34) Tj ET
-0.950 0.550 0.120 rg 180 205.8 58.1912 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 210 Td (38) Tj ET
-BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 210 Td (STE +7%) Tj ET
-BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 195 Td (Torus: Relight) Tj ET
-0.200 0.420 0.800 rg 180 198 62.3717 3 re f
-BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 195 Td (41) Tj ET
-0.800 0.200 0.200 rg 180 194.4 51.589 3 re f
-BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 195 Td (34) Tj ET
-0.950 0.550 0.120 rg 180 190.8 58.1912 3 re f
-BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 195 Td (38) Tj ET
-BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 195 Td (STE +7%) Tj ET
-BT /F1 7 Tf 0.350 0.350 0.400 rg 40 178 Td (Bobs a second: fitted through all 10 timed stages \(see the next page\). Fastest, by: the fastest of the three and its lead over the) Tj ET
-BT /F1 7 Tf 0.350 0.350 0.400 rg 40 169 Td (other machine - "A500 fast +20%": the A500 with its code in fast RAM draws 20% more bobs a second than the STE; "STE +20%": the) Tj ET
-BT /F1 7 Tf 0.350 0.350 0.400 rg 40 160 Td (STE draws 20% more than the A500 at its best \(slow or fast RAM\); "same": within 3%.) Tj ET
+0.960 0.950 0.880 rg 34 678 527 70 re f
+BT /F2 9 Tf 0.100 0.100 0.120 rg 40 732 Td (Normal bob drawing, best against best: each machine's fastest plain method for the shape) Tj ET
+BT /F1 8 Tf 0.100 0.100 0.120 rg 48 719 Td (Small bobs \(4 shapes\)) Tj ET
+BT /F1 8 Tf 0.200 0.420 0.800 rg 170 719 Td (STE 197 \(masked\)) Tj ET
+BT /F1 8 Tf 0.800 0.200 0.200 rg 310 719 Td (A500 308 \(masked fast RAM\)) Tj ET
+BT /F2 8 Tf 0.800 0.200 0.200 rg 503 719 Td (A500 +57%) Tj ET
+BT /F1 8 Tf 0.100 0.100 0.120 rg 48 707 Td (Cube, large) Tj ET
+BT /F1 8 Tf 0.200 0.420 0.800 rg 170 707 Td (STE 87 \(spans\)) Tj ET
+BT /F1 8 Tf 0.800 0.200 0.200 rg 310 707 Td (A500 120 \(masked fast RAM\)) Tj ET
+BT /F2 8 Tf 0.800 0.200 0.200 rg 503 707 Td (A500 +38%) Tj ET
+BT /F1 8 Tf 0.100 0.100 0.120 rg 48 695 Td (Frustum, large) Tj ET
+BT /F1 8 Tf 0.200 0.420 0.800 rg 170 695 Td (STE 101 \(masked\)) Tj ET
+BT /F1 8 Tf 0.800 0.200 0.200 rg 310 695 Td (A500 135 \(masked\)) Tj ET
+BT /F2 8 Tf 0.800 0.200 0.200 rg 503 695 Td (A500 +33%) Tj ET
+BT /F1 8 Tf 0.100 0.100 0.120 rg 48 683 Td (Torus, large) Tj ET
+BT /F1 8 Tf 0.200 0.420 0.800 rg 170 683 Td (STE 122 \(masked\)) Tj ET
+BT /F1 8 Tf 0.800 0.200 0.200 rg 310 683 Td (A500 151 \(masked fast RAM\)) Tj ET
+BT /F2 8 Tf 0.800 0.200 0.200 rg 503 683 Td (A500 +24%) Tj ET
+BT /F2 9.5 Tf 0.100 0.100 0.120 rg 40 657 Td (Small bobs, 64 x 70, masked) Tj ET
+BT /F2 7 Tf 0.200 0.420 0.800 rg 422 657 Td (STE) Tj ET
+BT /F2 7 Tf 0.800 0.200 0.200 rg 448 657 Td (A500) Tj ET
+BT /F2 7 Tf 0.950 0.550 0.120 rg 474 657 Td (fast) Tj ET
+BT /F2 7 Tf 0.250 0.250 0.300 rg 503 657 Td (Fastest, by) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 638 Td (See-through cube) Tj ET
+0.200 0.420 0.800 rg 180 641 146.584 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 638 Td (197) Tj ET
+0.800 0.200 0.200 rg 180 637.4 228.826 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 638 Td (307) Tj ET
+0.950 0.550 0.120 rg 180 633.8 230 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 638 Td (308) Tj ET
+BT /F2 7.5 Tf 0.950 0.550 0.120 rg 503 638 Td (A500 fast +57%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 624.8 Td (Inside-out cube) Tj ET
+0.200 0.420 0.800 rg 180 627.8 146.584 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 624.8 Td (197) Tj ET
+0.800 0.200 0.200 rg 180 624.2 228.826 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 624.8 Td (307) Tj ET
+0.950 0.550 0.120 rg 180 620.6 230 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 624.8 Td (308) Tj ET
+BT /F2 7.5 Tf 0.950 0.550 0.120 rg 503 624.8 Td (A500 fast +57%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 611.6 Td (Three rails) Tj ET
+0.200 0.420 0.800 rg 180 614.6 146.952 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 611.6 Td (197) Tj ET
+0.800 0.200 0.200 rg 180 611 228.826 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 611.6 Td (307) Tj ET
+0.950 0.550 0.120 rg 180 607.4 230 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 611.6 Td (308) Tj ET
+BT /F2 7.5 Tf 0.950 0.550 0.120 rg 503 611.6 Td (A500 fast +57%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 598.4 Td (Torus) Tj ET
+0.200 0.420 0.800 rg 180 601.4 146.952 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 598.4 Td (197) Tj ET
+0.800 0.200 0.200 rg 180 597.8 228.826 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 598.4 Td (307) Tj ET
+0.950 0.550 0.120 rg 180 594.2 230 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 598.4 Td (308) Tj ET
+BT /F2 7.5 Tf 0.950 0.550 0.120 rg 503 598.4 Td (A500 fast +57%) Tj ET
+BT /F2 9.5 Tf 0.100 0.100 0.120 rg 40 585.2 Td (Large shapes, 128 x 140: span rows and masked) Tj ET
+BT /F2 7 Tf 0.200 0.420 0.800 rg 422 585.2 Td (STE) Tj ET
+BT /F2 7 Tf 0.800 0.200 0.200 rg 448 585.2 Td (A500) Tj ET
+BT /F2 7 Tf 0.950 0.550 0.120 rg 474 585.2 Td (fast) Tj ET
+BT /F2 7 Tf 0.250 0.250 0.300 rg 503 585.2 Td (Fastest, by) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 566.2 Td (Cube: Spans) Tj ET
+0.200 0.420 0.800 rg 180 569.2 132.483 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 566.2 Td (87) Tj ET
+0.800 0.200 0.200 rg 180 565.6 117.454 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 566.2 Td (77) Tj ET
+0.950 0.550 0.120 rg 180 562 124.307 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 566.2 Td (82) Tj ET
+BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 566.2 Td (STE +7%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 553 Td (Cube: Masked) Tj ET
+0.200 0.420 0.800 rg 180 556 128.266 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 553 Td (84) Tj ET
+0.800 0.200 0.200 rg 180 552.4 180.76 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 553 Td (119) Tj ET
+0.950 0.550 0.120 rg 180 548.8 182.434 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 553 Td (120) Tj ET
+BT /F2 7.5 Tf 0.950 0.550 0.120 rg 503 553 Td (A500 fast +42%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 539.8 Td (Frustum: Spans) Tj ET
+0.200 0.420 0.800 rg 180 542.8 149.601 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 539.8 Td (98) Tj ET
+0.800 0.200 0.200 rg 180 539.2 131.584 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 539.8 Td (86) Tj ET
+0.950 0.550 0.120 rg 180 535.6 138.808 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 539.8 Td (91) Tj ET
+BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 539.8 Td (STE +8%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 526.6 Td (Frustum: Masked) Tj ET
+0.200 0.420 0.800 rg 180 529.6 154.033 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 526.6 Td (101) Tj ET
+0.800 0.200 0.200 rg 180 526 205.519 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 526.6 Td (135) Tj ET
+0.950 0.550 0.120 rg 180 522.4 205.394 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 526.6 Td (135) Tj ET
+BT /F2 7.5 Tf 0.800 0.200 0.200 rg 503 526.6 Td (A500 +33%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 513.4 Td (Torus: Spans) Tj ET
+0.200 0.420 0.800 rg 180 516.4 85.8195 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 513.4 Td (56) Tj ET
+0.800 0.200 0.200 rg 180 512.8 85.7832 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 513.4 Td (56) Tj ET
+0.950 0.550 0.120 rg 180 509.2 89.1545 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 513.4 Td (59) Tj ET
+BT /F2 7.5 Tf 0.950 0.550 0.120 rg 503 513.4 Td (A500 fast +4%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 500.2 Td (Torus: Masked) Tj ET
+0.200 0.420 0.800 rg 180 503.2 185.668 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 500.2 Td (122) Tj ET
+0.800 0.200 0.200 rg 180 499.6 229.042 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 500.2 Td (150) Tj ET
+0.950 0.550 0.120 rg 180 496 230 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 500.2 Td (151) Tj ET
+BT /F2 7.5 Tf 0.950 0.550 0.120 rg 503 500.2 Td (A500 fast +24%) Tj ET
+BT /F2 9.5 Tf 0.100 0.100 0.120 rg 40 487 Td (Effects on the span rows \(special cases, not normal bob drawing\)) Tj ET
+BT /F2 7 Tf 0.200 0.420 0.800 rg 422 487 Td (STE) Tj ET
+BT /F2 7 Tf 0.800 0.200 0.200 rg 448 487 Td (A500) Tj ET
+BT /F2 7 Tf 0.950 0.550 0.120 rg 474 487 Td (fast) Tj ET
+BT /F2 7 Tf 0.250 0.250 0.300 rg 503 487 Td (Fastest, by) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 468 Td (Cube: Ghost) Tj ET
+0.200 0.420 0.800 rg 180 471 172.012 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 468 Td (78) Tj ET
+0.800 0.200 0.200 rg 180 467.4 184.651 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 468 Td (83) Tj ET
+0.950 0.550 0.120 rg 180 463.8 208.406 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 468 Td (94) Tj ET
+BT /F2 7.5 Tf 0.950 0.550 0.120 rg 503 468 Td (A500 fast +21%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 454.8 Td (Cube: Wobble) Tj ET
+0.200 0.420 0.800 rg 180 457.8 174.72 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 454.8 Td (79) Tj ET
+0.800 0.200 0.200 rg 180 454.2 141.998 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 454.8 Td (64) Tj ET
+0.950 0.550 0.120 rg 180 450.6 149.506 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 454.8 Td (68) Tj ET
+BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 454.8 Td (STE +17%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 441.6 Td (Cube: XOR) Tj ET
+0.200 0.420 0.800 rg 180 444.6 182.648 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 441.6 Td (83) Tj ET
+0.800 0.200 0.200 rg 180 441 170.633 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 441.6 Td (77) Tj ET
+0.950 0.550 0.120 rg 180 437.4 180.589 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 441.6 Td (82) Tj ET
+BT /F2 7.5 Tf 0.450 0.450 0.500 rg 503 441.6 Td (same) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 428.4 Td (Cube: Reflection) Tj ET
+0.200 0.420 0.800 rg 180 431.4 180.674 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 428.4 Td (82) Tj ET
+0.800 0.200 0.200 rg 180 427.8 146.264 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 428.4 Td (66) Tj ET
+0.950 0.550 0.120 rg 180 424.2 162.623 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 428.4 Td (73) Tj ET
+BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 428.4 Td (STE +11%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 415.2 Td (Cube: Iris clip) Tj ET
+0.200 0.420 0.800 rg 180 418.2 138.05 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 415.2 Td (62) Tj ET
+0.800 0.200 0.200 rg 180 414.6 98.4336 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 415.2 Td (44) Tj ET
+0.950 0.550 0.120 rg 180 411 100.184 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 415.2 Td (45) Tj ET
+BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 415.2 Td (STE +38%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 402 Td (Cube: Shimmer) Tj ET
+0.200 0.420 0.800 rg 180 405 163.874 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 402 Td (74) Tj ET
+0.800 0.200 0.200 rg 180 401.4 123.433 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 402 Td (56) Tj ET
+0.950 0.550 0.120 rg 180 397.8 131.851 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 402 Td (60) Tj ET
+BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 402 Td (STE +24%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 388.8 Td (Cube: Sheen) Tj ET
+0.200 0.420 0.800 rg 180 391.8 146.356 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 388.8 Td (66) Tj ET
+0.800 0.200 0.200 rg 180 388.2 117.179 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 388.8 Td (53) Tj ET
+0.950 0.550 0.120 rg 180 384.6 139.384 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 388.8 Td (63) Tj ET
+BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 388.8 Td (STE +5%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 375.6 Td (Cube: Relight) Tj ET
+0.200 0.420 0.800 rg 180 378.6 146.356 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 375.6 Td (66) Tj ET
+0.800 0.200 0.200 rg 180 375 117.179 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 375.6 Td (53) Tj ET
+0.950 0.550 0.120 rg 180 371.4 139.384 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 375.6 Td (63) Tj ET
+BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 375.6 Td (STE +5%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 362.4 Td (Frustum: Ghost) Tj ET
+0.200 0.420 0.800 rg 180 365.4 196.229 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 362.4 Td (89) Tj ET
+0.800 0.200 0.200 rg 180 361.8 204.234 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 362.4 Td (92) Tj ET
+0.950 0.550 0.120 rg 180 358.2 230 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 362.4 Td (104) Tj ET
+BT /F2 7.5 Tf 0.950 0.550 0.120 rg 503 362.4 Td (A500 fast +17%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 349.2 Td (Frustum: Wobble) Tj ET
+0.200 0.420 0.800 rg 180 352.2 196.385 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 349.2 Td (89) Tj ET
+0.800 0.200 0.200 rg 180 348.6 158.282 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 349.2 Td (72) Tj ET
+0.950 0.550 0.120 rg 180 345 167.191 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 349.2 Td (76) Tj ET
+BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 349.2 Td (STE +17%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 336 Td (Frustum: XOR) Tj ET
+0.200 0.420 0.800 rg 180 339 207.975 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 336 Td (94) Tj ET
+0.800 0.200 0.200 rg 180 335.4 191.162 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 336 Td (86) Tj ET
+0.950 0.550 0.120 rg 180 331.8 201.657 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 336 Td (91) Tj ET
+BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 336 Td (STE +3%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 322.8 Td (Frustum: Reflection) Tj ET
+0.200 0.420 0.800 rg 180 325.8 204.154 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 322.8 Td (92) Tj ET
+0.800 0.200 0.200 rg 180 322.2 164.391 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 322.8 Td (74) Tj ET
+0.950 0.550 0.120 rg 180 318.6 183.283 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 322.8 Td (83) Tj ET
+BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 322.8 Td (STE +11%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 309.6 Td (Frustum: Iris clip) Tj ET
+0.200 0.420 0.800 rg 180 312.6 153.414 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 309.6 Td (69) Tj ET
+0.800 0.200 0.200 rg 180 309 131.515 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 309.6 Td (59) Tj ET
+0.950 0.550 0.120 rg 180 305.4 128.821 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 309.6 Td (58) Tj ET
+BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 309.6 Td (STE +17%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 296.4 Td (Frustum: Shimmer) Tj ET
+0.200 0.420 0.800 rg 180 299.4 184.842 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 296.4 Td (84) Tj ET
+0.800 0.200 0.200 rg 180 295.8 139.608 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 296.4 Td (63) Tj ET
+0.950 0.550 0.120 rg 180 292.2 150.032 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 296.4 Td (68) Tj ET
+BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 296.4 Td (STE +23%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 283.2 Td (Frustum: Sheen) Tj ET
+0.200 0.420 0.800 rg 180 286.2 166.755 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 283.2 Td (75) Tj ET
+0.800 0.200 0.200 rg 180 282.6 133.585 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 283.2 Td (60) Tj ET
+0.950 0.550 0.120 rg 180 279 157.088 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 283.2 Td (71) Tj ET
+BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 283.2 Td (STE +6%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 270 Td (Frustum: Relight) Tj ET
+0.200 0.420 0.800 rg 180 273 166.755 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 270 Td (75) Tj ET
+0.800 0.200 0.200 rg 180 269.4 133.585 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 270 Td (60) Tj ET
+0.950 0.550 0.120 rg 180 265.8 157.088 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 270 Td (71) Tj ET
+BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 270 Td (STE +6%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 256.8 Td (Torus: Ghost) Tj ET
+0.200 0.420 0.800 rg 180 259.8 114.239 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 256.8 Td (52) Tj ET
+0.800 0.200 0.200 rg 180 256.2 133.604 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 256.8 Td (60) Tj ET
+0.950 0.550 0.120 rg 180 252.6 145.493 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 256.8 Td (66) Tj ET
+BT /F2 7.5 Tf 0.950 0.550 0.120 rg 503 256.8 Td (A500 fast +27%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 243.6 Td (Torus: Wobble) Tj ET
+0.200 0.420 0.800 rg 180 246.6 114.446 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 243.6 Td (52) Tj ET
+0.800 0.200 0.200 rg 180 243 98.4545 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 243.6 Td (44) Tj ET
+0.950 0.550 0.120 rg 180 239.4 103.19 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 243.6 Td (47) Tj ET
+BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 243.6 Td (STE +11%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 230.4 Td (Torus: XOR) Tj ET
+0.200 0.420 0.800 rg 180 233.4 127.56 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 230.4 Td (58) Tj ET
+0.800 0.200 0.200 rg 180 229.8 124.623 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 230.4 Td (56) Tj ET
+0.950 0.550 0.120 rg 180 226.2 129.521 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 230.4 Td (59) Tj ET
+BT /F2 7.5 Tf 0.450 0.450 0.500 rg 503 230.4 Td (same) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 217.2 Td (Torus: Reflection) Tj ET
+0.200 0.420 0.800 rg 180 220.2 123.796 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 217.2 Td (56) Tj ET
+0.800 0.200 0.200 rg 180 216.6 106.393 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 217.2 Td (48) Tj ET
+0.950 0.550 0.120 rg 180 213 124.239 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 217.2 Td (56) Tj ET
+BT /F2 7.5 Tf 0.450 0.450 0.500 rg 503 217.2 Td (same) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 204 Td (Torus: Iris clip) Tj ET
+0.200 0.420 0.800 rg 180 207 75.7977 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 204 Td (34) Tj ET
+0.800 0.200 0.200 rg 180 203.4 68.6042 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 204 Td (31) Tj ET
+0.950 0.550 0.120 rg 180 199.8 60.2564 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 204 Td (27) Tj ET
+BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 204 Td (STE +10%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 190.8 Td (Torus: Shimmer) Tj ET
+0.200 0.420 0.800 rg 180 193.8 115.953 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 190.8 Td (52) Tj ET
+0.800 0.200 0.200 rg 180 190.2 77.4752 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 190.8 Td (35) Tj ET
+0.950 0.550 0.120 rg 180 186.6 84.4418 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 190.8 Td (38) Tj ET
+BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 190.8 Td (STE +37%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 177.6 Td (Torus: Sheen) Tj ET
+0.200 0.420 0.800 rg 180 180.6 90.6118 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 177.6 Td (41) Tj ET
+0.800 0.200 0.200 rg 180 177 74.9469 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 177.6 Td (34) Tj ET
+0.950 0.550 0.120 rg 180 173.4 84.5385 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 177.6 Td (38) Tj ET
+BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 177.6 Td (STE +7%) Tj ET
+BT /F1 7.5 Tf 0.100 0.100 0.120 rg 40 164.4 Td (Torus: Relight) Tj ET
+0.200 0.420 0.800 rg 180 167.4 90.6118 3 re f
+BT /F1 7.5 Tf 0.200 0.420 0.800 rg 422 164.4 Td (41) Tj ET
+0.800 0.200 0.200 rg 180 163.8 74.9469 3 re f
+BT /F1 7.5 Tf 0.800 0.200 0.200 rg 448 164.4 Td (34) Tj ET
+0.950 0.550 0.120 rg 180 160.2 84.5385 3 re f
+BT /F1 7.5 Tf 0.950 0.550 0.120 rg 474 164.4 Td (38) Tj ET
+BT /F2 7.5 Tf 0.200 0.420 0.800 rg 503 164.4 Td (STE +7%) Tj ET
+BT /F1 7 Tf 0.350 0.350 0.400 rg 40 151.2 Td (Bobs a second: fitted through all 10 timed stages \(see the next page\). Fastest, by: the fastest of the three and its lead over the) Tj ET
+BT /F1 7 Tf 0.350 0.350 0.400 rg 40 142.2 Td (other machine - "A500 fast +20%": the A500 with its code in fast RAM draws 20% more bobs a second than the STE; "STE +20%": the) Tj ET
+BT /F1 7 Tf 0.350 0.350 0.400 rg 40 133.2 Td (STE draws 20% more than the A500 at its best \(slow or fast RAM\); "same": within 3%.) Tj ET
 endstream
 endobj
 6 0 obj
@@ -781,7 +804,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 119 0 R /F2 120 0 R >> >> /Contents 7 0 R >>
 endobj
 9 0 obj
-<< /Length 4207 >>
+<< /Length 6225 >>
 stream
 0.120 0.160 0.240 rg 0 778 595 64 re f
 BT /F2 22 Tf 1.000 1.000 1.000 rg 40 804 Td (BlitBench 2) Tj ET
@@ -789,34 +812,47 @@ BT /F1 8 Tf 0.700 0.760 0.860 rg 532 812 Td (v1.02) Tj ET
 BT /F1 16 Tf 0.850 0.900 1.000 rg 178 804 Td (CUBEBOB: conclusions) Tj ET
 BT /F1 8.5 Tf 0.700 0.760 0.860 rg 40 788 Td (what the counts show: masking, span filling and their effects, STE against A500) Tj ET
 BT /F1 7.5 Tf 0.450 0.450 0.500 rg 40 24 Td (\(C\) 2026 Francis C Bullen - compare.py, from BLTBNCH2.PDF \(the STE\) and BLTBNCHC.TXT \(the A500\)) Tj ET
-BT /F2 11 Tf 0.100 0.100 0.120 rg 40 750 Td (Small masked bobs) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 734 Td (Bobs a second \(fitted\), the 4 small shapes: STE 197, A500 307, A500 with fast RAM 308 \(geometric means\).) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 717.5 Td (A500 / STE: 1.56 - the A500 draws masked bobs faster.) Tj ET
-BT /F2 11 Tf 0.100 0.100 0.120 rg 40 701 Td (Span rows against masking \(the large shapes\)) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 685 Td (STE, spans / masked: cube 1.03, frustum 0.97, torus 0.46 - masking is as fast or faster.) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 668.5 Td (A500, spans / masked: cube 0.65, frustum 0.64, torus 0.37 - masking is as fast or faster.) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 652 Td (A500, fast RAM, spans / masked: cube 0.68, frustum 0.68, torus 0.39 - masking is as fast or faster.) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 635.5 Td (Span rows skip the mask and the screen read inside each run, so they gain most on solid shapes \(the cube, the) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 624 Td (frustum\) and least on shapes full of holes and short runs \(the torus\), where each run's set-up costs more than) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 612.5 Td (the words it saves.) Tj ET
-BT /F2 11 Tf 0.100 0.100 0.120 rg 40 596 Td (The effects on the span rows \(bobs a second against plain spans\)) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 580 Td (STE: ghost 0.90, wobble 0.91, XOR 0.98, reflection 0.96, iris 0.68, shimmer 0.88, sheen 0.75, relight 0.75) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 568.5 Td (\(1.00: as fast as plain spans; 0.50: half the bobs\).) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 552 Td (A500: ghost 1.07, wobble 0.82, XOR 1.00, reflection 0.86, iris 0.60, shimmer 0.69, sheen 0.66, relight 0.66) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 540.5 Td (\(1.00: as fast as plain spans; 0.50: half the bobs\).) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 524 Td (Sheen, the A500's extra channels against STE smudge mode: A500 / STE 0.81.) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 507.5 Td (Relight, the A500's extra channels against STE smudge mode: A500 / STE 0.81.) Tj ET
-BT /F2 11 Tf 0.100 0.100 0.120 rg 40 491 Td (Head to head) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 475 Td (In bobs a second the STE is faster on 22 screens, the A500 on 10, and 2 are within 3%; over all 34 screens the) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 463.5 Td (A500 / STE geometric mean is 0.96.) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 447 Td (Fast RAM: with its code off the chip bus the A500 draws 1.07 the bobs a second \(geometric mean\) - the 68000's) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 435.5 Td (work between blits \(each blit's set-up, stepping through the rows\) no longer waits for the bus.) Tj ET
-BT /F2 11 Tf 0.100 0.100 0.120 rg 40 419 Td (Caveats) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 403 Td (Each stage is timed over at least 100 VBLs \(2 s\), from the end of one frame to the end of a later one, on a VBL) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 391.5 Td (count: so each window's bobs a second are good to about 1% \(one VBL in 100\), whatever the frame rate, and the) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 380 Td (fit through all 10 stages evens that out further - differences under 3% are shown as level. The emulators are) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 368.5 Td (deterministic \(a run repeats exactly\); real machines may vary a little more. Both machines are emulated here) Tj ET
-BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 357 Td (\(Hatari; FS-UAE cycle-exact\) unless the report says otherwise.) Tj ET
+BT /F2 11 Tf 0.100 0.100 0.120 rg 40 750 Td (Best against best: normal bob drawing) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 734 Td (Small bobs \(4 shapes\): STE 197 bobs a second \(masked\), A500 308 \(masked fast RAM\) - the A500 57% faster.) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 717.5 Td (Cube, large: STE 87 bobs a second \(spans\), A500 120 \(masked fast RAM\) - the A500 38% faster.) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 701 Td (Frustum, large: STE 101 bobs a second \(masked\), A500 135 \(masked\) - the A500 33% faster.) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 684.5 Td (Torus, large: STE 122 bobs a second \(masked\), A500 151 \(masked fast RAM\) - the A500 24% faster.) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 668 Td (Drawing bobs the normal way - each machine with its fastest plain method for the shape, masking or span rows -) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 656.5 Td (the A500 is faster for every shape. The effects screens that follow are special cases \(halftones, smudge, XOR,) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 645 Td (clipping\): they show what each blitter does with an extra trick, not how fast it draws bobs, so a count of the) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 633.5 Td (screens each machine wins is misleading - 24 of the 34 screens are effects.) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 617 Td (Why: the A500's blitter reads the mask, the bob and the screen in one pass \(its A, B and C channels\) and writes) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 605.5 Td (the result; the STE's has one source, so a masked bob takes two passes a plane - the mask cut into the screen,) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 594 Td (then the bob ORed in. Span rows need one source a plane, so there the STE closes the gap, and its halftone and) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 582.5 Td (smudge make some effects cheap.) Tj ET
+BT /F2 11 Tf 0.100 0.100 0.120 rg 40 566 Td (Small masked bobs) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 550 Td (Bobs a second \(fitted\), the 4 small shapes: STE 197, A500 307, A500 with fast RAM 308 \(geometric means\).) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 533.5 Td (A500 / STE: 1.56 - the A500 draws masked bobs faster.) Tj ET
+BT /F2 11 Tf 0.100 0.100 0.120 rg 40 517 Td (Span rows against masking \(the large shapes\)) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 501 Td (STE, spans / masked: cube 1.03, frustum 0.97, torus 0.46 - masking is as fast or faster.) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 484.5 Td (A500, spans / masked: cube 0.65, frustum 0.64, torus 0.37 - masking is as fast or faster.) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 468 Td (A500, fast RAM, spans / masked: cube 0.68, frustum 0.68, torus 0.39 - masking is as fast or faster.) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 451.5 Td (Span rows skip the mask and the screen read inside each run, so they gain most on solid shapes \(the cube, the) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 440 Td (frustum\) and least on shapes full of holes and short runs \(the torus\), where each run's set-up costs more than) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 428.5 Td (the words it saves.) Tj ET
+BT /F2 11 Tf 0.100 0.100 0.120 rg 40 412 Td (The effects on the span rows \(bobs a second against plain spans\)) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 396 Td (STE: ghost 0.90, wobble 0.91, XOR 0.98, reflection 0.96, iris 0.68, shimmer 0.88, sheen 0.75, relight 0.75) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 384.5 Td (\(1.00: as fast as plain spans; 0.50: half the bobs\).) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 368 Td (A500: ghost 1.07, wobble 0.82, XOR 1.00, reflection 0.86, iris 0.60, shimmer 0.69, sheen 0.66, relight 0.66) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 356.5 Td (\(1.00: as fast as plain spans; 0.50: half the bobs\).) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 340 Td (Sheen, the A500's extra channels against STE smudge mode: A500 / STE 0.81.) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 323.5 Td (Relight, the A500's extra channels against STE smudge mode: A500 / STE 0.81.) Tj ET
+BT /F2 11 Tf 0.100 0.100 0.120 rg 40 307 Td (Every screen \(effects included\)) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 291 Td (In bobs a second the STE is faster on 22 screens, the A500 on 10, and 2 are within 3%; over all 34 screens the) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 279.5 Td (A500 / STE geometric mean is 0.96 - effects included, so not a measure of drawing bobs \(see the first section\).) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 263 Td (Fast RAM: with its code off the chip bus the A500 draws 1.07 the bobs a second \(geometric mean\) - the 68000's) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 251.5 Td (work between blits \(each blit's set-up, stepping through the rows\) no longer waits for the bus.) Tj ET
+BT /F2 11 Tf 0.100 0.100 0.120 rg 40 235 Td (Caveats) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 219 Td (Each stage is timed over at least 100 VBLs \(2 s\), from the end of one frame to the end of a later one, on a VBL) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 207.5 Td (count: so each window's bobs a second are good to about 1% \(one VBL in 100\), whatever the frame rate, and the) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 196 Td (fit through all 10 stages evens that out further - differences under 3% are shown as level. The emulators are) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 184.5 Td (deterministic \(a run repeats exactly\); real machines may vary a little more. Both machines are emulated here) Tj ET
+BT /F1 8.5 Tf 0.200 0.200 0.260 rg 40 173 Td (\(Hatari; FS-UAE cycle-exact\) unless the report says otherwise.) Tj ET
 endstream
 endobj
 10 0 obj
@@ -11085,123 +11121,123 @@ xref
 0000000523 00000 n 
 0000005619 00000 n 
 0000005759 00000 n 
-0000022767 00000 n 
-0000022907 00000 n 
-0000047940 00000 n 
-0000048080 00000 n 
-0000052339 00000 n 
-0000052480 00000 n 
-0000065748 00000 n 
-0000065890 00000 n 
-0000078807 00000 n 
-0000078949 00000 n 
-0000098576 00000 n 
-0000098718 00000 n 
-0000111242 00000 n 
-0000111384 00000 n 
-0000123980 00000 n 
-0000124122 00000 n 
-0000136629 00000 n 
-0000136771 00000 n 
-0000149363 00000 n 
-0000149505 00000 n 
-0000164850 00000 n 
-0000164992 00000 n 
-0000177198 00000 n 
-0000177340 00000 n 
-0000189271 00000 n 
-0000189413 00000 n 
-0000193449 00000 n 
-0000193591 00000 n 
-0000216478 00000 n 
-0000216620 00000 n 
-0000225224 00000 n 
-0000225366 00000 n 
-0000240172 00000 n 
-0000240314 00000 n 
-0000248055 00000 n 
-0000248197 00000 n 
-0000258500 00000 n 
-0000258642 00000 n 
-0000269474 00000 n 
-0000269616 00000 n 
-0000280230 00000 n 
-0000280372 00000 n 
-0000290333 00000 n 
-0000290475 00000 n 
-0000300920 00000 n 
-0000301062 00000 n 
-0000311382 00000 n 
-0000311524 00000 n 
-0000320820 00000 n 
-0000320962 00000 n 
-0000332248 00000 n 
-0000332390 00000 n 
-0000340481 00000 n 
-0000340623 00000 n 
-0000351260 00000 n 
-0000351402 00000 n 
-0000362457 00000 n 
-0000362599 00000 n 
-0000372586 00000 n 
-0000372728 00000 n 
-0000382033 00000 n 
-0000382175 00000 n 
-0000391197 00000 n 
-0000391339 00000 n 
-0000401338 00000 n 
-0000401480 00000 n 
-0000409711 00000 n 
-0000409853 00000 n 
-0000420876 00000 n 
-0000421018 00000 n 
-0000431380 00000 n 
-0000431522 00000 n 
-0000442482 00000 n 
-0000442624 00000 n 
-0000452913 00000 n 
-0000453055 00000 n 
-0000462423 00000 n 
-0000462565 00000 n 
-0000471733 00000 n 
-0000471875 00000 n 
-0000481525 00000 n 
-0000481667 00000 n 
-0000491758 00000 n 
-0000491900 00000 n 
-0000502460 00000 n 
-0000502602 00000 n 
-0000514910 00000 n 
-0000515052 00000 n 
-0000527367 00000 n 
-0000527509 00000 n 
-0000539773 00000 n 
-0000539915 00000 n 
-0000552187 00000 n 
-0000552329 00000 n 
-0000564572 00000 n 
-0000564715 00000 n 
-0000576961 00000 n 
-0000577105 00000 n 
-0000589341 00000 n 
-0000589485 00000 n 
-0000601731 00000 n 
-0000601875 00000 n 
-0000608327 00000 n 
-0000608471 00000 n 
-0000638254 00000 n 
-0000638398 00000 n 
-0000669230 00000 n 
-0000669374 00000 n 
-0000696812 00000 n 
-0000696956 00000 n 
-0000718204 00000 n 
-0000718348 00000 n 
-0000724699 00000 n 
-0000724843 00000 n 
-0000724942 00000 n 
+0000024753 00000 n 
+0000024893 00000 n 
+0000049926 00000 n 
+0000050066 00000 n 
+0000056343 00000 n 
+0000056484 00000 n 
+0000069752 00000 n 
+0000069894 00000 n 
+0000082811 00000 n 
+0000082953 00000 n 
+0000102580 00000 n 
+0000102722 00000 n 
+0000115246 00000 n 
+0000115388 00000 n 
+0000127984 00000 n 
+0000128126 00000 n 
+0000140633 00000 n 
+0000140775 00000 n 
+0000153367 00000 n 
+0000153509 00000 n 
+0000168854 00000 n 
+0000168996 00000 n 
+0000181202 00000 n 
+0000181344 00000 n 
+0000193275 00000 n 
+0000193417 00000 n 
+0000197453 00000 n 
+0000197595 00000 n 
+0000220482 00000 n 
+0000220624 00000 n 
+0000229228 00000 n 
+0000229370 00000 n 
+0000244176 00000 n 
+0000244318 00000 n 
+0000252059 00000 n 
+0000252201 00000 n 
+0000262504 00000 n 
+0000262646 00000 n 
+0000273478 00000 n 
+0000273620 00000 n 
+0000284234 00000 n 
+0000284376 00000 n 
+0000294337 00000 n 
+0000294479 00000 n 
+0000304924 00000 n 
+0000305066 00000 n 
+0000315386 00000 n 
+0000315528 00000 n 
+0000324824 00000 n 
+0000324966 00000 n 
+0000336252 00000 n 
+0000336394 00000 n 
+0000344485 00000 n 
+0000344627 00000 n 
+0000355264 00000 n 
+0000355406 00000 n 
+0000366461 00000 n 
+0000366603 00000 n 
+0000376590 00000 n 
+0000376732 00000 n 
+0000386037 00000 n 
+0000386179 00000 n 
+0000395201 00000 n 
+0000395343 00000 n 
+0000405342 00000 n 
+0000405484 00000 n 
+0000413715 00000 n 
+0000413857 00000 n 
+0000424880 00000 n 
+0000425022 00000 n 
+0000435384 00000 n 
+0000435526 00000 n 
+0000446486 00000 n 
+0000446628 00000 n 
+0000456917 00000 n 
+0000457059 00000 n 
+0000466427 00000 n 
+0000466569 00000 n 
+0000475737 00000 n 
+0000475879 00000 n 
+0000485529 00000 n 
+0000485671 00000 n 
+0000495762 00000 n 
+0000495904 00000 n 
+0000506464 00000 n 
+0000506606 00000 n 
+0000518914 00000 n 
+0000519056 00000 n 
+0000531371 00000 n 
+0000531513 00000 n 
+0000543777 00000 n 
+0000543919 00000 n 
+0000556191 00000 n 
+0000556333 00000 n 
+0000568576 00000 n 
+0000568719 00000 n 
+0000580965 00000 n 
+0000581109 00000 n 
+0000593345 00000 n 
+0000593489 00000 n 
+0000605735 00000 n 
+0000605879 00000 n 
+0000612331 00000 n 
+0000612475 00000 n 
+0000642258 00000 n 
+0000642402 00000 n 
+0000673234 00000 n 
+0000673378 00000 n 
+0000700816 00000 n 
+0000700960 00000 n 
+0000722208 00000 n 
+0000722352 00000 n 
+0000728703 00000 n 
+0000728847 00000 n 
+0000728946 00000 n 
 trailer
 << /Size 121 /Root 1 0 R >>
 startxref
-725046
+729050
 %%EOF

@@ -1233,6 +1233,30 @@ def page_cb_intro():
     assert y > 36, y
     return pg
 
+def _cb_best(C, S):
+    """the normal case, drawing bobs: each machine's best plain method for each shape (small: masked; large: span rows
+    or masked, whichever is faster on that machine; the A500 at its best, slow or fast RAM). [(name, (STE v, how),
+    (A500 v, how), ratio)]"""
+    idx = lambda fx, k: C.SCREENS.index((fx, k))
+    out = []
+    shapes = [('Small bobs (4 shapes)', [(i, 'masked') for i, (fx, k) in enumerate(C.SCREENS) if k == 'sm'])] + \
+             [('%s, large' % {24: 'Cube', 30: 'Frustum', 29: 'Torus'}[fx], [(idx(fx, 'sp'), 'spans'), (idx(fx, 'lm'), 'masked')]) for fx in C.LSHAPES]
+    for nm, cand in shapes:
+        def best(ms):
+            vs = [(S[m][i], how + (' fast RAM' if m == 'A500 fast' else '')) for m in ms for i, how in cand if S[m][i]]
+            if not vs: return None
+            if nm.startswith('Small'):                          # (the 4 small shapes: their mean, the same method)
+                import math
+                g = {}
+                for m in ms:
+                    v = [S[m][i] for i, _ in cand if S[m][i]]
+                    if v: g[m] = math.exp(sum(math.log(x) for x in v) / len(v))
+                m = max(g, key=g.get); return (g[m], 'masked' + (' fast RAM' if m == 'A500 fast' else ''))
+            return max(vs)
+        a, b = best(['STE']), best(['A500', 'A500 fast'])
+        out.append((nm, a, b, (b[0] / a[0]) if a and b else None))
+    return out
+
 def page_cb_bars():
     """bobs a second (fitted), a bar each for the STE, the A500 and the A500 with fast RAM, every screen: one scale for the
     small bobs, one for the large shapes - the longer bar draws faster"""
@@ -1242,9 +1266,19 @@ def page_cb_bars():
     _legend(pg, H - 88)
     X0, BW = 180, 230
     S = {m: [_slope(p) for p in ser[m]] for m in ser}
-    y = H - 112
+    y = H - 110
+    best = _cb_best(C, S)
+    pg.r(34, y - 6 - 12 * len(best), W - 68, 22 + 12 * len(best), (0.96, 0.95, 0.88))
+    pg.t(40, y, 'Normal bob drawing, best against best: each machine\'s fastest plain method for the shape', 9, True); y -= 13
+    for nm, a_, b_, r in best:
+        if not r: continue
+        win = ('A500 +%.0f%%' % ((r - 1) * 100), CAMI) if r >= 1.03 else (('STE +%.0f%%' % ((1 / r - 1) * 100), CSTE) if r <= 1 / 1.03 else ('same', (0.45, 0.45, 0.5)))
+        pg.t(48, y, nm, 8); pg.t(170, y, 'STE %.0f (%s)' % a_, 8, False, CSTE); pg.t(310, y, 'A500 %.0f (%s)' % b_, 8, False, CAMI)
+        pg.t(W - 92, y, win[0], 8, True, win[1]); y -= 12
+    y -= 14
     for sec, idx in (('Small bobs, 64 x 70, masked', [i for i, (fx, k) in enumerate(C.SCREENS) if k == 'sm']),
-                     ('Large shapes, 128 x 140', [i for i, (fx, k) in enumerate(C.SCREENS) if k != 'sm'])):
+                     ('Large shapes, 128 x 140: span rows and masked', [i for i, (fx, k) in enumerate(C.SCREENS) if k in ('sp', 'lm')]),
+                     ('Effects on the span rows (special cases, not normal bob drawing)', [i for i, (fx, k) in enumerate(C.SCREENS) if k not in ('sm', 'sp', 'lm')])):
         top = max([v for m in S for i in idx for v in [S[m][i]] if v] or [1])
         pg.t(40, y, sec, 9.5, True); [pg.t(X0 + BW + 12 + 26 * k, y, t_, 7, True, c_) for k, (t_, c_) in enumerate((('STE', CSTE), ('A500', CAMI), ('fast', CFAST)))]; pg.t(W - 92, y, 'Fastest, by', 7, True, (0.25, 0.25, 0.3)); y -= 13
         for i in idx:
@@ -1261,8 +1295,8 @@ def page_cb_bars():
                 elif r > 1: t, c = '%s +%.0f%%' % (bn, (r - 1) * 100), bc
                 else: t, c = 'STE +%.0f%%' % ((1 / r - 1) * 100), CSTE
                 pg.t(W - 92, y - 6, t, 7.5, True, c)
-            y -= 15
-        y -= 8
+            y -= 13.2
+        y -= 6
     for t in _wrap('Bobs a second: fitted through all %d timed stages (see the next page). Fastest, by: the fastest of the three '
                    'and its lead over the other machine - "A500 fast +20%%": the A500 with its code in fast RAM draws 20%% more bobs a second '
                    'than the STE; "STE +20%%": the STE draws 20%% more than the A500 at its best (slow or fast RAM); "same": within 3%%.' % N, 130):
@@ -1317,6 +1351,23 @@ def page_cb_concl():
     if not has_st:
         out.append('The STE\'s figures are not in BLTBNCH2.PDF: run ./run.sh report (the STE) with this build, then the comparison again. '
                    'What follows is the A500\'s alone.')
+    out.append(('Best against best: normal bob drawing',))
+    bb = [(nm, a_, b_, r) for nm, a_, b_, r in _cb_best(C, S) if r]
+    if bb:
+        for nm, a_, b_, r in bb:
+            out.append('%s: STE %.0f bobs a second (%s), A500 %.0f (%s) - %s.' % (nm, a_[0], a_[1], b_[0], b_[1],
+                       'the A500 %.0f%% faster' % ((r - 1) * 100) if r >= 1.03 else 'the STE %.0f%% faster' % ((1 / r - 1) * 100) if r <= 1 / 1.03 else 'level'))
+        aw = sum(1 for *_, r in bb if r >= 1.03); sw = sum(1 for *_, r in bb if r <= 1 / 1.03)
+        out.append('Drawing bobs the normal way - each machine with its fastest plain method for the shape, masking or span rows - '
+                   '%s. The effects screens that follow are special cases (halftones, smudge, XOR, clipping): they show what each '
+                   'blitter does with an extra trick, not how fast it draws bobs, so a count of the screens each machine wins is '
+                   'misleading - %d of the %d screens are effects.' % (
+                   'the A500 is faster for every shape' if aw == len(bb) else 'the STE is faster for every shape' if sw == len(bb)
+                   else 'the A500 is faster for %d shapes, the STE for %d' % (aw, sw), len([1 for fx, k in C.SCREENS if k not in ('sm', 'sp', 'lm')]), len(C.SCREENS)))
+        out.append('Why: the A500\'s blitter reads the mask, the bob and the screen in one pass (its A, B and C channels) and writes '
+                   'the result; the STE\'s has one source, so a masked bob takes two passes a plane - the mask cut into the screen, '
+                   'then the bob ORed in. Span rows need one source a plane, so there the STE closes the gap, and its halftone and '
+                   'smudge make some effects cheap.')
     out.append(('Small masked bobs',))
     sm = [i for i, (fx, k) in enumerate(C.SCREENS) if k == 'sm']
     out.append('Bobs a second (fitted), the 4 small shapes: STE %s, A500 %s, A500 with fast RAM %s (geometric means).' % tuple(
@@ -1349,7 +1400,7 @@ def page_cb_concl():
         for k, what in (('sn', 'Sheen'), ('rl', 'Relight')):
             g = _gm([S['A500'][idx(fx, k)] / S['STE'][idx(fx, k)] for fx in C.LSHAPES if S['A500'][idx(fx, k)] and S['STE'][idx(fx, k)]])
             if g: out.append('%s, the A500\'s extra channels against STE smudge mode: A500 / STE %s.' % (what, f2(g)))
-    out.append(('Head to head',))
+    out.append(('Every screen (effects included)',))
     if has_st and has_a:
         w = [0, 0, 0]; rs = []
         for i in range(len(C.SCREENS)):
@@ -1357,7 +1408,7 @@ def page_cb_concl():
             if a and b:
                 r = b / a; rs.append(r); w[0 if r < 0.97 else 1 if r > 1.03 else 2] += 1
         out.append('In bobs a second the STE is faster on %d screens, the A500 on %d, and %d are within 3%%; over all %d screens the '
-                   'A500 / STE geometric mean is %s.' % (w[0], w[1], w[2], len(rs), f2(_gm(rs))))
+                   'A500 / STE geometric mean is %s - effects included, so not a measure of drawing bobs (see the first section).' % (w[0], w[1], w[2], len(rs), f2(_gm(rs))))
     if has_a and has_f:
         r = _gm([S['A500 fast'][i] / S['A500'][i] for i in range(len(C.SCREENS)) if S['A500 fast'][i] and S['A500'][i]])
         out.append('Fast RAM: with its code off the chip bus the A500 draws %s the bobs a second (geometric mean) - the 68000\'s work '
