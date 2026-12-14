@@ -1,6 +1,6 @@
 # LINES scene 6 (FXLAB's effects): run effect argv[1] (the fill), compare with FXLAB's models where there is one
 import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..'))
-sys.path.insert(0, os.path.join(HERE, '..', '..', 'FXLAB'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'FXLAB')); sys.path.insert(0, os.path.join(HERE, '..', 'FXLAB'))
 import numpy as np
 from PIL import Image
 from m68k import Machine

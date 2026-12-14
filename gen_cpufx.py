@@ -8,6 +8,7 @@ left in the 18 effects' CPU versions (the software blitter, gen_sblit.py, stays 
 (C) 2026 Francis C Bullen - MIT licence"""
 import sys, os
 sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'FXLAB')))
+sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'FXLAB')))   # (or in the repository)
 import fx_fire as FI, fx_mirror as MI
 
 def _cut(text, start, end, new, count=1):

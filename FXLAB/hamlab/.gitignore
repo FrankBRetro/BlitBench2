@@ -1,0 +1,9 @@
+# Kickstart ROMs and the emulator's own files: never in the repository
+*.rom
+*.ROM
+*.adf
+*.ADF
+run*/*.uaem
+run*/s/*.uaem
+run*/hamlab.fs-uae
+__pycache__/

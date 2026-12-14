@@ -3,7 +3,7 @@
 (C) 2026 Francis C Bullen - MIT licence"""
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-for d in (os.path.join(HERE, '..', 'FXLAB', 'cubebob'), os.path.join(HERE, '..', '..', 'FXLAB', 'cubebob'),
+for d in (os.path.join(HERE, 'FXLAB', 'cubebob'), os.path.join(HERE, '..', 'FXLAB', 'cubebob'), os.path.join(HERE, '..', '..', 'FXLAB', 'cubebob'),
           '/home/claude/fxlab/cubebob'):
     if os.path.exists(os.path.join(d, 'cb_module.py')): DIR = os.path.abspath(d); break
 else: raise SystemExit('CUBEBOB not found (FXLAB/cubebob beside LINES)')

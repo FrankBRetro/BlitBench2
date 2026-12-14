@@ -6,7 +6,8 @@ clr_both, blit_go, the rasters, the transition: cut from FXLAB's generated fxlab
 (C) 2026 Francis C Bullen - MIT licence"""
 import os, re, sys, subprocess
 HERE = os.path.dirname(os.path.abspath(__file__))
-FXDIR = os.path.normpath(os.path.join(HERE, '..', 'FXLAB'))
+FXDIR = next((d for d in (os.path.join(HERE, 'FXLAB'), os.path.join(HERE, '..', 'FXLAB')) if os.path.isdir(d)), os.path.join(HERE, '..', 'FXLAB'))
+FXDIR = os.path.normpath(FXDIR)                              # (FXLAB: in this folder (the repository) or beside it)
 sys.path.insert(0, FXDIR)
 import fx_wire, fx_wire2, fx_fire, fx_wbob, fx_mirror, fx_list
 import gen_sblit, gen_cpufx

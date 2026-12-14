@@ -1,6 +1,6 @@
 # LINES scene 6: the CPU version (fill k + NB) against the blitter's (fill k): the frames drawn, pixel for pixel
 import sys, os, time; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..'))
-sys.path.insert(0, os.path.join(HERE, '..', '..', 'FXLAB'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'FXLAB')); sys.path.insert(0, os.path.join(HERE, '..', 'FXLAB'))
 import numpy as np
 from m68k import Machine, BusError, AddrError, CPUException
 from syms import prg_syms

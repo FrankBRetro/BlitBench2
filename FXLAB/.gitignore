@@ -1,0 +1,16 @@
+__pycache__/
+_to_delete/
+.DS_Store
+fxlab.s
+*.npy
+*.PK
+*.uaem
+*.fs-uae
+*.rom
+*.ROM
+*.adf
+*.ADF
+*.tgz
+cubebob/build/
+cubebob/CUBEBOB.TXT
+cubebob/runami/CUBEBOB.TXT

@@ -182,7 +182,7 @@ big cube and torus 32 and 96, the live road's world and track about 25, the shad
 (`run.sh` gives Hatari's STE / ST / Mega ST 4 MB, the Falcon 4).
 
 ## FXLAB's effects (scene 6, `C` once more; `F` steps through them)
-FXLAB's screens as benchmark views (`gen_fx.py`, the effects' code FXLAB's own, from `../FXLAB`), in FXLAB's palettes,
+FXLAB's screens as benchmark views (`gen_fx.py`, the effects' code FXLAB's own, from `FXLAB/` in this repository - or a `FXLAB` folder beside it; FXLAB's own scripts reach BlitBench 2 as `../LINES`, the `LINES` link here), in FXLAB's palettes,
 each without and then with the rasters (Timer B setting colours 1-15 every 2 lines): the smudge wireframes (depth
 colours, plane trails, palette fades; the torus knot, the rings, the spiked ball), the blitter fire (fuelled at the
 bottom, by a wireframe cube, and the blue water), and the halls of mirrors - in the report, complex stencil mapping:

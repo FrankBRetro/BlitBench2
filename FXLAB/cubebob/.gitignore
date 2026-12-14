@@ -1,0 +1,11 @@
+build/
+cache_*.npy
+__pycache__/
+runami/*.uaem
+runami/*.fs-uae
+*.rom
+*.ROM
+*.PK
+runami/*.PK
+CUBEBOB.TXT
+runami/CUBEBOB.TXT

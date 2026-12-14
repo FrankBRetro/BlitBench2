@@ -1,0 +1,1161 @@
+"""CUBEBOB's large cube in 68000: the screen's data built (span rows, masked frames, the path table), and each large
+screen's frame - the STE's and the A500's. The span row: n (0: none), the first and last pixel within their words,
+the first word's offset; then each plane's n words and a 0 (so a shifted row reads a clean word). At a cube's shift s
+each row works out its words (n, or n + 1 where the last pixel spills) and its end masks; the variants add to that.
+(C) 2026 Francis C Bullen - MIT licence"""
+import cb_data as C, cb_large as L
+
+BLK_HEAD = """	move.w	nbob,rem			; the cubes, a block at a time (a block: the path table's width)
+	clr.w	blk
+.xbk:	move.w	blk,d0				; this block's paths: %d frames on per block
+	mulu	#%d,d0
+	add.w	t,d0
+	and.w	#255,d0
+	mulu	posstr,d0
+	move.l	ptab,a2
+	add.l	d0,a2
+	move.w	rem,d7
+	cmp.w	maxn,d7
+	bls.s	.xbn
+	move.w	maxn,d7
+.xbn:	sub.w	d7,rem
+	subq.w	#1,d7
+""" % (C.BLKPH, C.BLKPH)
+BLK_TAIL = """	addq.w	#1,blk
+	tst.w	rem
+	bne	.xbk
+"""
+
+_n = [0]
+def lab():
+    _n[0] += 1; return '.y%d' % _n[0]
+def bw():
+    l = lab(); return '\tbtst\t#6,DMACONR(a5)\n%s:\tbtst\t#6,DMACONR(a5)\n\tbne.s\t%s\n' % (l, l)
+
+# ---------------------------------------------------------------- building the data (both machines)
+def gen(ami):
+    gb = 2 if ami else 8; rowb = 40 if ami else 160
+    mr = '''	move.w	-6(a1),d0			; the mask row (the A500's A): the first pixel on, the last, then a 0
+	move.w	-4(a1),d1
+	moveq	#-1,d4
+	lsr.w	d0,d4
+	moveq	#15,d3
+	sub.w	d1,d3
+	moveq	#-1,d1
+	lsl.w	d3,d1
+	cmp.w	#1,d6
+	bne.s	.xm2
+	and.w	d1,d4
+	move.w	d4,(a1)+
+	bra.s	.xm3
+.xm2:	move.w	d4,(a1)+
+	move.w	d6,d3
+	subq.w	#3,d3
+	bmi.s	.xm4
+.xm5:	move.w	#-1,(a1)+
+	dbra	d3,.xm5
+.xm4:	move.w	d1,(a1)+
+.xm3:	clr.w	(a1)+
+''' if ami else ''
+    return GEN % dict(GB=gb, GBS=1 if ami else 3, ROWB=rowb, NLF=L.NLF, MASKROW=mr, MRDOC='the mask row (n + 1 words), ' if ami else '')
+
+GEN = r'''
+;;; ---- the large shape's span rows: each row its runs (from the file's run list), each run n, its first / last pixel
+;;;      within their words, the first word's offset, %(MRDOC)sthe planes' words + a 0
+gen_lsp:
+	lea	frp,a6
+	moveq	#%(NLF)d-1,d5
+.xf:	move.l	a1,(a6)+
+	addq.l	#8,a0				; (the box: for the masked bobs)
+	move.w	(a0)+,d0			; the run list
+	move.l	a0,a3
+	add.w	d0,a0
+	move.l	a1,-(sp)
+	lea	rawbuf,a1
+	move.w	#140*32,d0
+	bsr	unpack
+	move.l	(sp)+,a1
+	lea	rawbuf,a2
+	move.w	#139,d7
+.xr:	moveq	#0,d0
+	move.b	(a3)+,d0			; the row's runs
+	move.w	d0,(a1)+
+	move.w	d0,rcnt
+	beq	.xnx
+.xrn:	moveq	#0,d0
+	move.b	(a3)+,d0			; the first pixel
+	moveq	#0,d1
+	move.b	(a3)+,d1			; the last
+	move.w	d0,d2
+	lsr.w	#4,d2				; g0
+	move.w	d1,d6
+	lsr.w	#4,d6
+	sub.w	d2,d6
+	addq.w	#1,d6
+	move.w	d6,(a1)+			; n
+	and.w	#15,d0
+	move.w	d0,(a1)+
+	and.w	#15,d1
+	move.w	d1,(a1)+
+	move.w	d2,d0
+	lsl.w	#%(GBS)d,d0
+	move.w	d0,(a1)+			; the first word's offset
+%(MASKROW)s	move.w	d2,d0
+	add.w	d0,d0
+	lea	0(a2,d0.w),a4
+	moveq	#3,d4
+.xp:	move.l	a4,a5
+	move.w	d6,d1
+	subq.w	#1,d1
+.xw:	move.w	(a5)+,(a1)+
+	dbra	d1,.xw
+	clr.w	(a1)+				; (the clean word)
+	lea	16(a4),a4
+	dbra	d4,.xp
+	subq.w	#1,rcnt
+	bne	.xrn
+.xnx:	lea	64(a2),a2
+	dbra	d7,.xr
+	dbra	d5,.xf
+	rts
+
+;;; orbuf <- the row at a2's 4 planes ORed (8 words); d2 the first column with a pixel, d3 the last (-1: none)
+orrow:	lea	orbuf,a3
+	moveq	#7,d6
+.xo:	move.w	(a2),d0
+	or.w	16(a2),d0
+	or.w	32(a2),d0
+	or.w	48(a2),d0
+	move.w	d0,(a3)+
+	addq.l	#2,a2
+	dbra	d6,.xo
+	sub.w	#16,a2
+	lea	orbuf,a3
+	moveq	#0,d2
+.xg0:	tst.w	(a3)+
+	bne.s	.xf0
+	addq.w	#1,d2
+	cmp.w	#8,d2
+	blo.s	.xg0
+	moveq	#-1,d2
+	moveq	#-1,d3
+	rts
+.xf0:	moveq	#7,d3
+	lea	orbuf+16,a3
+.xg1:	tst.w	-(a3)
+	bne.s	.xf1
+	subq.w	#1,d3
+	bra.s	.xg1
+.xf1:	rts
+;;; d0: the first pixel within orbuf[d2] (its leading zeros); d1: the last within orbuf[d3] (15 - trailing zeros)
+firstlast:
+	lea	orbuf,a3
+	move.w	d2,d0
+	add.w	d0,d0
+	move.w	0(a3,d0.w),d4
+	moveq	#0,d0
+.xlz:	tst.w	d4
+	bmi.s	.xl1
+	add.w	d4,d4
+	addq.w	#1,d0
+	bra.s	.xlz
+.xl1:	move.w	d3,d1
+	add.w	d1,d1
+	move.w	0(a3,d1.w),d4
+	moveq	#15,d1
+.xtz:	btst	#0,d4
+	bne.s	.xt1
+	lsr.w	#1,d4
+	subq.w	#1,d1
+	bra.s	.xtz
+.xt1:	rts
+
+;;; ---- the large cube's masked frames: each its box (rows r0-r1, columns g0-g1, + 1 clean word): h, w, the plane's
+;;;      bytes, the box's offset; the mask, then the 4 planes
+gen_lm:	lea	frp,a6
+	moveq	#%(NLF)d-1,d5
+.xf:	move.l	a1,(a6)+
+	move.w	(a0)+,br0			; the box (from the file)
+	move.w	(a0)+,br1
+	move.w	(a0)+,bg0
+	move.w	(a0)+,bg1
+	move.w	(a0)+,d0			; (the run list: for the span rows)
+	add.w	d0,a0
+	move.l	a1,-(sp)
+	lea	rawbuf,a1
+	move.w	#140*32,d0
+	bsr	unpack
+	move.l	(sp)+,a1
+	move.l	d5,-(sp)
+	move.w	br1,d0				; h, w (+ the clean word), the plane's bytes, the box's offset
+	sub.w	br0,d0
+	addq.w	#1,d0
+	move.w	d0,(a1)+
+	move.w	bg1,d1
+	sub.w	bg0,d1
+	addq.w	#2,d1
+	move.w	d1,(a1)+
+	mulu	d1,d0
+	add.w	d0,d0
+	move.w	d0,(a1)+
+	move.w	d0,d6				; (d6: the plane's bytes)
+	move.w	br0,d0
+	mulu	#%(ROWB)d,d0
+	move.w	bg0,d1
+	lsl.w	#%(GBS)d,d1
+	add.w	d1,d0
+	move.w	d0,(a1)+
+	lea	rawbuf,a2			; the rows: the mask, the planes
+	move.w	br0,d0
+	lsl.w	#6,d0
+	add.w	d0,a2
+	move.w	bg0,d0
+	add.w	d0,d0
+	add.w	d0,a2
+	move.l	a1,a3				; the mask
+	lea	0(a1,d6.w),a4			; plane 0 (1 at + d6)
+	lea	0(a4,d6.w),a5
+	add.w	d6,a5				; plane 2 (3 at + d6)
+	move.w	br1,d7
+	sub.w	br0,d7
+.xr:	move.w	bg1,d5
+	sub.w	bg0,d5
+	move.l	a2,-(sp)
+.xg:	move.w	(a2),d0
+	move.w	16(a2),d1
+	move.w	32(a2),d2
+	move.w	48(a2),d3
+	addq.l	#2,a2
+	move.w	d1,0(a4,d6.w)
+	move.w	d0,(a4)+
+	move.w	d3,0(a5,d6.w)
+	move.w	d2,(a5)+
+	or.w	d1,d0
+	or.w	d2,d0
+	or.w	d3,d0
+	move.w	d0,(a3)+
+	dbra	d5,.xg
+	clr.w	0(a4,d6.w)			; (the clean word)
+	clr.w	(a4)+
+	clr.w	0(a5,d6.w)
+	clr.w	(a5)+
+	clr.w	(a3)+
+	move.l	(sp)+,a2
+	lea	64(a2),a2
+	dbra	d7,.xr
+	move.w	d6,d0				; the next frame: after the mask and 4 planes
+	mulu	#5,d0
+	add.l	d0,a1
+	move.l	(sp)+,d5
+	dbra	d5,.xf
+	rts
+'''
+
+def pos_large(ami):
+    gb = 2 if ami else 8; rowb = 40 if ami else 160
+    return POSL % dict(GBS=1 if ami else 3, ROWB=rowb, NLF1=L.NLF - 1)
+
+POSL = r'''
+;;; ---- the large cubes' path table (a1 on): for every frame t, cube k: the offset (y, the 16-pixel column), the
+;;;      shift, the frame's address, x, y, and the ghost level (wobble: its phase)
+pos_lg:	moveq	#0,d6
+.xt:	moveq	#0,d7
+.xk:	lea	sintab,a2
+	move.w	d6,d0				; x = 88 + (ax sin((2t + 51k) & 255) >> 14)
+	add.w	d0,d0
+	move.w	d7,d1
+	mulu	#51,d1
+	add.w	d1,d0
+	and.w	#255,d0
+	add.w	d0,d0
+	move.w	0(a2,d0.w),d0
+	muls	lax,d0
+	asr.l	#8,d0
+	asr.l	#6,d0
+	add.w	#88,d0
+	move.w	d0,d4				; (x)
+	move.w	d6,d0				; y: 30 + (30 sin((3t + 83k) & 255) >> 14), or the bounce: 20 - ...& 127
+	mulu	#3,d0
+	move.w	d7,d1
+	mulu	#83,d1
+	add.w	d1,d0
+	tst.w	lbounce
+	bne.s	.xbo
+	and.w	#255,d0
+	add.w	d0,d0
+	move.w	0(a2,d0.w),d0
+	muls	#30,d0
+	asr.l	#8,d0
+	asr.l	#6,d0
+	add.w	#30,d0
+	bra.s	.xyy
+.xbo:	and.w	#127,d0
+	add.w	d0,d0
+	move.w	0(a2,d0.w),d0
+	muls	#20,d0
+	asr.l	#8,d0
+	asr.l	#6,d0
+	neg.w	d0
+	add.w	#20,d0
+.xyy:	move.w	d0,d3				; (y)
+	mulu	#%(ROWB)d,d0
+	move.w	d4,d1
+	lsr.w	#4,d1
+	lsl.w	#%(GBS)d,d1
+	add.w	d1,d0
+	move.w	d0,(a1)+			; the offset
+	move.w	d4,d1
+	and.w	#15,d1
+	move.w	d1,(a1)+			; the shift
+	move.w	d6,d0				; the frame: (t + 7k) & 63 - a frame each frame
+	move.w	d7,d1
+	mulu	#7,d1
+	add.w	d1,d0
+	and.w	#%(NLF1)d,d0
+	lsl.w	#2,d0
+	lea	frp,a3
+	move.l	0(a3,d0.w),(a1)+
+	move.w	d4,(a1)+			; x
+	move.w	d3,(a1)+			; y
+	tst.w	lwob
+	bne.s	.xwp
+	move.w	d6,d0				; the ghost level: 8 + (8 sin((2t + 50k) & 255) >> 14)
+	add.w	d0,d0
+	move.w	d7,d1
+	mulu	#50,d1
+	add.w	d1,d0
+	and.w	#255,d0
+	add.w	d0,d0
+	move.w	0(a2,d0.w),d0
+	muls	#8,d0
+	asr.l	#8,d0
+	asr.l	#6,d0
+	addq.w	#8,d0
+	move.w	d0,(a1)+
+	bra.s	.xnk
+.xwp:	move.w	d6,d0				; (wobble: its phase, (6t + 40k) & 255)
+	mulu	#6,d0
+	move.w	d7,d1
+	mulu	#40,d1
+	add.w	d1,d0
+	and.w	#255,d0
+	move.w	d0,(a1)+
+.xnk:	addq.w	#1,d7
+	cmp.w	#12,d7
+	blo	.xk
+	addq.w	#1,d6
+	cmp.w	#256,d6
+	blo	.xt
+	rts
+'''
+
+def statics(ami):
+    """the tables a screen reads: the Bayer screen door (17 levels x 4 rows; the STE: as halftone RAM, each row 4
+    times), the wobble's shifts, the iris's half widths, the highlights' rows"""
+    out = []
+    w = lambda name, vals: out.append('%s:\n' % name + ''.join('\tdc.w\t%s\n' % ','.join(str(v) for v in vals[i:i + 16]) for i in range(0, len(vals), 16)))
+    w('patt', [L.pat(l, r) for l in range(17) for r in range(4)])
+    if not ami: w('htl', [L.pat(l, j >> 2) for l in range(17) for j in range(16)])
+    wb = [L.wob(i) for i in range(256)]; w('wobt', (wb * 4)[:960])
+    irr = [L.iris_r(t) for t in range(256)]
+    rad = sorted(set(irr)); w('irrad', [irr[2 * i] for i in range(128)])           # (the radius every 2 frames)
+    w('irpt', [rad.index(irr[2 * i]) * 262 for i in range(128)])                     # (its half widths' row)
+    w('irhw', [L.iris_hw(r, a) if a < r else -1 for r in rad for a in range(131)])
+    for kind in ('sn', 'rl'):
+        if ami: vals = [L.pat(L.LV[L.hl_level(kind, i - 32)], ph) for ph in range(4) for i in range(64)]
+        else: vals = [L.hl_level(kind, i - 32) * 4 + ph for ph in range(4) for i in range(64)]
+        w('hl_%s' % kind, vals)
+    if not ami: w('htl4', [L.pat(L.LV[j >> 2], j & 3) for j in range(16)])
+    return ''.join(out)
+
+# ---------------------------------------------------------------- the STE's frame
+def st_core(K, w_ctrl):
+    a, b, c = lab(), lab(), lab()
+    return '''	move.w	d1,d4				; the words: n, or n + 1 where the last pixel spills
+	cmp.w	#16,d3
+	blo.s	%(a)s
+	addq.w	#1,d4
+	sub.w	#16,d3
+%(a)s:	moveq	#15,d0
+	sub.w	d3,d0
+	moveq	#-1,d3
+	lsl.w	d0,d3				; ENDMASK3: the last pixel
+	moveq	#0,d0				; (SRC_YINC's extra: none)
+	cmp.w	#16,d2
+	blo.s	%(c)s
+	sub.w	#16,d2				; the first pixel in the next word: start there, FXSR fetching the word before
+	subq.w	#1,d4
+	addq.l	#8,a4
+	bset	#7,d5
+	moveq	#2,d0
+%(c)s:	neg.w	d0
+	add.w	d6,d0
+	moveq	#-1,d6
+	lsr.w	d2,d6				; ENDMASK1: the first pixel
+	cmp.w	#1,d4
+	bne.s	%(b)s
+	and.w	d3,d6
+%(b)s:	move.w	d6,$28(a5)
+	move.w	d3,$2c(a5)
+	move.w	d4,d2
+	subq.w	#1,d2
+	add.w	d2,d2
+	sub.w	d2,d0
+	move.w	d0,$22(a5)			; SRC_YINC: the next plane's row (past the unread words)
+	lsl.w	#2,d2
+	neg.w	d2
+	addq.w	#2,d2
+	move.w	d2,$30(a5)			; DST_YINC: back to the next plane
+	move.l	a2,$24(a5)
+	move.l	a4,$32(a5)
+	move.w	d4,$36(a5)
+	move.w	#4,$38(a5)
+	move.b	d5,$3d(a5)
+	bclr	#7,d5
+%(CTRL)s''' % dict(a=a, b=b, c=c, CTRL=w_ctrl)
+
+def st_line_ctrl(ycalc):
+    """CTRL with the halftone line: the screen door's row (y & 3) * 4, + 3 where the lines count down (w > 1)"""
+    l = lab()
+    return ycalc + '''	and.w	#3,d0
+	lsl.w	#2,d0
+	cmp.w	#1,d4
+	beq.s	%s
+	addq.w	#3,d0
+%s:	or.w	#$c0,d0
+	move.b	d0,$3c(a5)
+''' % (l, l)
+
+def st_draw(kind):
+    K = kind; s = []
+    _k = kind
+    clr = ('wb' == kind)
+    ops = {'xo': '$0206', 'gh': '$0307'}.get(kind, '$0203')
+    s.append('''
+;;; ---- large: %(K)s
+draw_%(K)s:
+	lea	BLT,a5
+	move.l	drawscr,a6
+	bsr	cubes
+	moveq	#-1,d0
+	move.w	d0,$28(a5)
+	move.l	d0,$2a(a5)
+	move.w	#$0000,$3a(a5)			; where they were: cleared
+	move.w	#2,$2e(a5)
+	move.w	#%(CY)d,$30(a5)
+	move.w	#%(CX)d,$36(a5)
+	move.w	(a0),d7
+	move.l	a1,a2
+	bra.s	.xce
+.xcl:	move.l	a6,a3
+	add.w	(a2)+,a3
+	move.l	a3,$32(a5)
+	move.w	#140,$38(a5)
+	move.w	#$c000,$3c(a5)
+.xce:	dbra	d7,.xcl
+''' % dict(K=K, CX=40 if clr else 36, CY=160 - 2 * (40 if clr else 36) + 2))
+    if kind == 'rf':
+        s.append('''	move.w	#80,$36(a5)			; the floor's rows: cleared
+	move.w	#2,$30(a5)
+	lea	%d*160(a6),a3
+	move.l	a3,$32(a5)
+	move.w	#%d,$38(a5)
+	move.w	#$c000,$3c(a5)
+	lea	htl+256,a3			; (the reflection's screen door: level 8)
+	lea	$ffff8a00.w,a4
+	moveq	#7,d0
+.xht:	move.l	(a3)+,(a4)+
+	dbra	d0,.xht
+''' % (L.FLOOR, 200 - L.FLOOR))
+    if kind == 'sh':
+        s.append('''	move.w	t,d0				; the halftone RAM: the shimmer's pattern this frame (4 rows, 4 times)
+	lsl.w	#3,d0
+	lea	shw,a3
+	add.w	d0,a3
+	lea	$ffff8a00.w,a4
+	moveq	#3,d0
+.xht:	move.l	(a3),(a4)+
+	move.l	4(a3),(a4)+
+	dbra	d0,.xht
+''')
+    if kind in ('sn', 'rl'):
+        s.append('''	lea	htl4,a3				; the halftone RAM: 4 levels x the 4 rows (the smudge picks them)
+	lea	$ffff8a00.w,a4
+	moveq	#7,d0
+.xht:	move.l	(a3)+,(a4)+
+	dbra	d0,.xht
+	move.w	t,d0				; the light's column this frame
+	add.w	d0,d0
+	lea	hlcol_@K@,a3
+	move.w	0(a3,d0.w),hlc
+''')
+    if kind == 'ir':
+        s.append('''	move.w	t,d0				; the iris this frame: its radius, its half widths
+	lsr.w	#1,d0
+	and.w	#127,d0
+	add.w	d0,d0
+	lea	irrad,a3
+	move.w	0(a3,d0.w),irr
+	lea	irpt,a3
+	move.w	0(a3,d0.w),d0
+	lea	irhw,a3
+	add.w	d0,a3
+	move.l	a3,irp
+''')
+    s.append('''	move.w	nbob,(a0)
+	move.w	#2,$20(a5)
+	move.w	#8,$2e(a5)
+	move.w	#%s,$3a(a5)
+''' % ops + BLK_HEAD + '''.xbb:	move.w	(a2)+,d0			; the offset
+	move.w	(a2)+,d5			; the shift
+	move.l	(a2)+,a0			; the frame's rows
+	move.w	(a2)+,cx
+	move.w	(a2)+,cy
+	move.w	(a2)+,clev
+	lea	0(a6,d0.w),a3
+''')
+    if kind == 'wb':
+        s.append('''	move.w	cx,d1				; (cleared from the column 8 pixels left)
+	and.w	#15,d1
+	cmp.w	#8,d1
+	bhs.s	.xc8
+	subq.w	#8,d0
+.xc8:	move.w	d0,(a1)+
+	move.w	d5,cs
+''')
+    else: s.append('\tmove.w\td0,(a1)+\n')
+    s.append('''	movem.l	a1/a2,-(sp)
+	move.w	d7,-(sp)
+	move.w	cy,d0
+	add.w	#139,d0
+	move.w	d0,ycon				; (the row's y: ycon - the rows left)
+''')
+    if kind == 'gh':
+        s.append('''	move.w	clev,d0				; the halftone RAM: this cube's screen door
+	lsl.w	#5,d0
+	lea	htl,a1
+	add.w	d0,a1
+	lea	$ffff8a00.w,a4
+	moveq	#7,d0
+.xht:	move.l	(a1)+,(a4)+
+	dbra	d0,.xht
+''')
+    if kind == 'wb':
+        s.append('''	move.w	clev,d0				; the wobble's shifts from its phase, 5 a row
+	add.w	d0,d0
+	lea	wobt,a1
+	add.w	d0,a1
+''')
+    if kind == 'rf':
+        s.append('''	move.w	#%d,d0				; the reflection's rows: from 2 floor - 1 - y, upwards
+	sub.w	cy,d0
+	sub.w	cy,d0
+	mulu	#160,d0
+	lea	0(a3,d0.l),a1
+	move.w	cy,d0
+	add.w	#19,d0
+	move.w	d0,rlim				; (reflected rows on the screen: the rows left <= y + 19)
+''' % (2 * L.FLOOR - 1))
+    if kind in ('sn', 'rl'):
+        s.append('''	move.w	cx,d0				; the highlight's table column: x / 16 - the light's column + 32
+	lsr.w	#4,d0
+	sub.w	hlc,d0
+	add.w	#32,d0
+	move.w	d0,hcc
+''')
+    s.append('\tmove.w\t#139,d7\n')
+    # the row
+    top = '\tlea\t10(a1),a1\t\t\t\t; (the wobble: this row\'s shift)\n' if kind == 'wb' else ''
+    s.append('.xrw:\n' + top + '''	move.w	(a0)+,d0			; the row's runs (0: none)
+	move.w	d0,rcnt
+	beq	.xem
+.xrn:	move.w	(a0)+,d1			; a run: n
+	move.w	(a0)+,d2			; the first pixel
+	move.w	(a0)+,d3			; the last
+	move.l	a3,a4
+	add.w	(a0)+,a4			; the first word
+	move.l	a0,a2				; the source
+	move.w	d1,d6
+	addq.w	#1,d6
+	add.w	d6,d6				; (a plane's words: n + 1)
+	move.w	d6,d0
+	lsl.w	#2,d0
+	add.w	d0,a0				; (a0: the next row)
+''')
+    if kind == 'wb':
+        l1, l2 = lab(), lab()
+        s.append('''	move.w	-10(a1),d5			; this row's shift
+	add.w	cs,d5				; the shift + this row's
+	bpl.s	%s
+	add.w	#16,d5
+	subq.l	#8,a4
+	bra.s	%s
+%s:	cmp.w	#16,d5
+	blo.s	%s
+	sub.w	#16,d5
+	addq.l	#8,a4
+%s:''' % (l1, l2, l1, l2, l2) + '\n')
+    if kind == 'ir':
+        s.append('''	move.w	ycon,d0				; the iris: this row's half width (|y - 100| >= r: none)
+	sub.w	d7,d0
+	sub.w	#100,d0
+	bpl.s	.xi0
+	neg.w	d0
+.xi0:	cmp.w	irr,d0
+	bhs	.xsk
+	add.w	d0,d0
+	move.l	irp,a4
+	move.w	0(a4,d0.w),d0			; hw
+	move.w	-2(a2),d4			; the span in the cube's pixels: ca, cb
+	lsr.w	#3,d4
+	lsl.w	#4,d4
+	add.w	d4,d2
+	add.w	d4,d3
+	move.w	d1,d4
+	subq.w	#1,d4
+	lsl.w	#4,d4
+	add.w	d4,d3
+	move.w	#160,d4				; the window: 160 - hw - x .. 159 + hw - x
+	sub.w	d0,d4
+	sub.w	cx,d4
+	add.w	#159,d0
+	sub.w	cx,d0
+	cmp.w	d4,d2
+	bge.s	.xi1
+	move.w	d4,d2
+.xi1:	cmp.w	d0,d3
+	ble.s	.xi2
+	move.w	d0,d3
+.xi2:	cmp.w	d3,d2
+	bgt	.xsk
+	move.w	d2,d4				; the clipped words
+	lsr.w	#4,d4
+	move.w	d3,d1
+	lsr.w	#4,d1
+	sub.w	d4,d1
+	addq.w	#1,d1
+	and.w	#15,d2
+	and.w	#15,d3
+	move.w	-2(a2),d0
+	lsr.w	#3,d0
+	neg.w	d0
+	add.w	d4,d0
+	add.w	d0,d0
+	add.w	d0,a2				; (the source from the first clipped word)
+	lsl.w	#3,d4
+	lea	0(a3,d4.w),a4
+''')
+    s.append('\tadd.w\td5,d2\n\tadd.w\td5,d3\n')
+    if kind == 'gh':
+        ctrl = st_line_ctrl('\tmove.w\tycon,d0\n\tsub.w\td7,d0\n')
+    else:
+        ctrl = '\tmove.b\t#$c0,$3c(a5)\n'
+    s.append(st_core(K, ctrl))
+    if kind == 'rf':
+        l = lab()
+        s.append('''	cmp.w	rlim,d7				; the reflection: on the screen?
+	bhi.s	%s
+	move.w	#$0307,$3a(a5)			; ORed through the screen door
+	move.l	a2,$24(a5)
+	move.l	a4,d0
+	sub.l	a3,d0
+	add.l	a1,d0
+	move.l	d0,$32(a5)
+	move.w	#4,$38(a5)
+''' % l + st_line_ctrl('\tmove.w\t#%d,d0\n\tsub.w\tycon,d0\n\tadd.w\td7,d0\n' % (2 * L.FLOOR - 1)) +
+'''	move.w	#$0203,$3a(a5)
+%s:''' % l + '\n')
+    if kind == 'sh':
+        s.append('''	move.w	#$0104,$3a(a5)			; the highlight: plane 3 AND NOT the halftone
+	move.l	a4,d0
+	addq.l	#6,d0
+	move.l	d0,$32(a5)
+	move.w	#1,$38(a5)
+	move.w	ycon,d0
+	sub.w	d7,d0
+	and.w	#15,d0
+	or.w	#$c0,d0
+	move.b	d0,$3c(a5)
+	move.w	#$0203,$3a(a5)
+''')
+    if kind in ('sn', 'rl'):
+        s.append('''	move.w	#$0104,$3a(a5)			; the highlight: plane 3 AND NOT the smudged halftone
+	move.l	a4,d0
+	sub.l	a3,d0
+	lsr.w	#3,d0				; (the first word's column in the cube)
+	add.w	hcc,d0
+	add.w	d0,d0
+	move.w	ycon,d2
+	sub.w	d7,d2
+	and.w	#3,d2
+	lsl.w	#7,d2
+	add.w	d2,d0
+	lea	hl_%s,a2
+	add.w	d0,a2
+	move.l	a2,$24(a5)
+	move.l	a4,d0
+	addq.l	#6,d0
+	move.l	d0,$32(a5)
+	move.w	#1,$38(a5)
+	move.b	#0,$3d(a5)
+	move.b	#$e0,$3c(a5)			; (BUSY, HOG, SMUDGE)
+	move.w	#$0203,$3a(a5)
+''' % kind)
+    s.append('.xsk:\tsubq.w\t#1,rcnt\t\t\t\t; the next run\n\tbne\t.xrn\n.xem:\tlea\t160(a3),a3\n')
+    if kind == 'rf': s.append('\tlea\t-160(a1),a1\n')
+    s.append('''	dbra	d7,.xrw
+	move.w	(sp)+,d7
+	movem.l	(sp)+,a1/a2
+	dbra	d7,.xbb
+''' + BLK_TAIL + '\tbra\tdigits\n')
+    return ''.join(s).replace('@K@', _k)
+
+def st_lm():
+    return r'''
+;;; ---- large: masked bobs (each frame's box: h, w, the plane's bytes, its offset)
+draw_lm:
+	lea	BLT,a5
+	move.l	drawscr,a6
+	bsr	cubes
+	moveq	#-1,d0
+	move.w	d0,$28(a5)
+	move.l	d0,$2a(a5)
+	move.w	#$0000,$3a(a5)
+	move.w	#2,$2e(a5)
+	move.w	#90,$30(a5)
+	move.w	#36,$36(a5)
+	move.w	(a0),d7
+	move.l	a1,a2
+	bra.s	.xce
+.xcl:	move.l	a6,a3
+	add.w	(a2)+,a3
+	move.l	a3,$32(a5)
+	move.w	#140,$38(a5)
+	move.w	#$c000,$3c(a5)
+.xce:	dbra	d7,.xcl
+	move.w	nbob,(a0)
+	move.w	#2,$20(a5)
+	move.w	#2,$22(a5)
+	move.w	#8,$2e(a5)
+	move.l	#$02040000,d5
+	move.l	#$02070000,d6
+''' + BLK_HEAD + r'''.xbb:	move.w	(a2)+,d0			; the offset
+	move.w	d0,(a1)+
+	move.w	(a2)+,d5			; the shift
+	or.w	#$c000,d5
+	move.w	d5,d6
+	move.l	(a2)+,a0			; the frame: its box
+	addq.l	#6,a2
+	lea	0(a6,d0.w),a3
+	move.w	(a0)+,d4			; h
+	move.w	(a0)+,d0			; w
+	swap	d4
+	move.w	d0,d4
+	swap	d4				; X_COUNT w, Y_COUNT h
+	move.w	(a0)+,d3			; the plane's bytes
+	add.w	(a0)+,a3			; the box
+	subq.w	#1,d0
+	lsl.w	#3,d0
+	neg.w	d0
+	add.w	#160,d0
+	move.w	d0,$30(a5)			; DST_YINC
+	move.l	a3,d2
+	lea	0(a0,d3.w),a4			; the planes after the mask
+	move.l	a0,$24(a5)
+	movem.l	d2/d4/d5,$32(a5)
+	move.l	a4,$24(a5)
+	movem.l	d2/d4/d6,$32(a5)
+	add.w	d3,a4
+	addq.l	#2,d2
+	move.l	a0,$24(a5)
+	movem.l	d2/d4/d5,$32(a5)
+	move.l	a4,$24(a5)
+	movem.l	d2/d4/d6,$32(a5)
+	add.w	d3,a4
+	addq.l	#2,d2
+	move.l	a0,$24(a5)
+	movem.l	d2/d4/d5,$32(a5)
+	move.l	a4,$24(a5)
+	movem.l	d2/d4/d6,$32(a5)
+	add.w	d3,a4
+	addq.l	#2,d2
+	move.l	a0,$24(a5)
+	movem.l	d2/d4/d5,$32(a5)
+	move.l	a4,$24(a5)
+	movem.l	d2/d4/d6,$32(a5)
+	dbra	d7,.xbb
+''' + BLK_TAIL + '\tbra\tdigits\n'
+
+# ---------------------------------------------------------------- the A500's frame
+def ami_clear(bwd, extra=''):
+    return ('%s\tmove.l\t#$01000000,BLTCON0(a5)\t\t; where they were: cleared, a blit a plane\n\tmove.w\t#%d,BLTDMOD(a5)\n'
+            '\tmove.w\t(a0),d7\n\tmove.l\ta1,a2\n\tbra.s\t.xce\n.xcl:\tmove.l\ta6,a3\n\tadd.w\t(a2)+,a3\n' % (bw(), 40 - 2 * bwd) +
+            ''.join('%s\tmove.l\ta3,BLTDPT(a5)\n\tmove.w\t#%d,BLTSIZE(a5)\n%s' % (bw(), 140 << 6 | bwd, '\tadd.l\t#8000,a3\n' if p < 3 else '')
+                    for p in range(4)) + '.xce:\tdbra\td7,.xcl\n' + extra)
+
+def ami_lm():
+    return '''
+;;; ---- large: masked bobs (each frame's box), A the mask, B the plane, C / D the screen
+draw_lm:
+	lea	CUSTOM,a5
+	move.l	drawscr,a6
+	bsr	cubes
+''' + ami_clear(9) + '''	move.w	nbob,(a0)
+%s	move.l	#-1,BLTAFWM(a5)
+	move.w	#0,BLTBMOD(a5)
+	move.w	#0,BLTAMOD(a5)
+''' % bw() + BLK_HEAD + '''.xbb:	move.w	(a2)+,d0			; the offset
+	move.w	d0,(a1)+
+	move.w	(a2)+,d1			; the shift
+	ror.w	#4,d1
+	move.l	(a2)+,a0			; the frame: its box
+	addq.l	#6,a2
+	lea	0(a6,d0.w),a3
+	move.w	(a0)+,d6			; h
+	move.w	(a0)+,d0			; w
+	lsl.w	#6,d6
+	or.w	d0,d6				; BLTSIZE
+	add.w	d0,d0
+	neg.w	d0
+	add.w	#40,d0				; C / D modulo
+	move.w	(a0)+,d3			; the plane's bytes
+	add.w	(a0)+,a3			; the box
+	move.l	a3,d2
+	move.l	a0,d4				; A: the mask
+	move.l	d4,a4
+	add.w	d3,a4
+	move.l	a4,d3				; B: plane 0
+	move.l	d2,d5
+%s	move.w	d0,BLTCMOD(a5)
+	move.w	d0,BLTDMOD(a5)
+	move.w	d1,BLTCON1(a5)
+	or.w	#$0fca,d1
+	move.w	d1,BLTCON0(a5)
+	movem.l	d2-d5,BLTCPT(a5)
+	move.w	d6,BLTSIZE(a5)
+	move.w	-4(a0),d1			; (the plane's bytes)
+	ext.l	d1
+	add.l	#8000,d2
+	add.l	d1,d3
+	move.l	d2,d5
+%s	movem.l	d2-d5,BLTCPT(a5)
+	move.w	d6,BLTSIZE(a5)
+	add.l	#8000,d2
+	add.l	d1,d3
+	move.l	d2,d5
+%s	movem.l	d2-d5,BLTCPT(a5)
+	move.w	d6,BLTSIZE(a5)
+	add.l	#8000,d2
+	add.l	d1,d3
+	move.l	d2,d5
+%s	movem.l	d2-d5,BLTCPT(a5)
+	move.w	d6,BLTSIZE(a5)
+	dbra	d7,.xbb
+''' % (bw(), bw(), bw(), bw()) + BLK_TAIL + '\tbra\tdigits\n'
+
+def frame_tables(ami):
+    """per frame t: the shimmer's 4 rows, the highlights' light column"""
+    out = 'shw:\n' + ''.join('\tdc.w\t%s\n' % ','.join(str(v) for v in L.shimmer_words(t)) for t in range(256))
+    for k, f in (('sn', L.sheen_col), ('rl', L.relight_col)):
+        v = [f(t) for t in range(256)]
+        out += 'hlcol_%s:\n' % k + ''.join('\tdc.w\t%s\n' % ','.join(str(x) for x in v[i:i + 16]) for i in range(0, 256, 16))
+    return out
+
+VARS = ['rcnt', 'cx', 'cy', 'clev', 'cs', 'ycon', 'rlim', 'hcc', 'hlc', 'irr', 'lax', 'lbounce', 'lwob', 'br0', 'br1', 'bg0', 'bg1']
+LVARS = ['irp', 'ghp', 'shp', 'cons', 'mrow', 'rrow']
+VARS += ['bmodv']
+BUFS = 'mbuf'
+
+
+# ---------------------------------------------------------------- the A500's span rows (as built: n, the first / last
+# pixel, the first word's offset, the mask row (n + 1 words), the 4 planes (n + 1 words each))
+def ami_draw(kind):
+    K = kind; s = []
+    bwd = 10 if kind == 'wb' else 9
+    floor = ''
+    if kind == 'rf':
+        floor = ''.join('%s\tmove.w\t#0,BLTDMOD(a5)\n\tmove.l\t#%d,d0\n\tadd.l\ta6,d0\n\tmove.l\td0,BLTDPT(a5)\n\tmove.w\t#%d,BLTSIZE(a5)\n'
+                        % (bw(), p * 8000 + L.FLOOR * 40, (200 - L.FLOOR) << 6 | 20) for p in range(4))
+    s.append('\n;;; ---- large: %s\ndraw_%s:\n\tlea\tCUSTOM,a5\n\tmove.l\tdrawscr,a6\n\tbsr\tcubes\n' % (K, K) + ami_clear(bwd, floor))
+    if kind == 'sh':
+        s.append('\tmove.w\tt,d0\n\tlsl.w\t#3,d0\n\tlea\tshw,a3\n\tadd.w\td0,a3\n\tmove.l\ta3,shp\n')
+    if kind in ('sn', 'rl'):
+        s.append('\tmove.w\tt,d0\n\tadd.w\td0,d0\n\tlea\thlcol_%s,a3\n\tmove.w\t0(a3,d0.w),hlc\n' % kind)
+    if kind == 'ir':
+        s.append('''	move.w	t,d0
+	lsr.w	#1,d0
+	and.w	#127,d0
+	add.w	d0,d0
+	lea	irrad,a3
+	move.w	0(a3,d0.w),irr
+	lea	irpt,a3
+	move.w	0(a3,d0.w),d0
+	lea	irhw,a3
+	add.w	d0,a3
+	move.l	a3,irp
+''')
+    orx = kind == 'gh'                    # (OR: no mask needed - a run's neighbours ORed again are the same; XOR: masked)
+    s.append('\tmove.w\tnbob,(a0)\n%s\tmove.l\t#-1,BLTAFWM(a5)\n\tmove.w\t#0,BLTBMOD(a5)\n\tmove.w\t#%d,BLTADAT(a5)\t\t; (A: the XOR\'s constant; opaque rows: A\'s carried word 0)\n\tmove.w\t#0,BLTBDAT(a5)\t\t\t; (B\'s carried word: 0)\n' % (bw(), 0) + BLK_HEAD +
+             '''.xbb:	move.w	(a2)+,d0			; the offset
+	move.w	(a2)+,d5			; the shift
+	move.l	(a2)+,a0			; the frame's rows
+	move.w	(a2)+,cx
+	move.w	(a2)+,cy
+	move.w	(a2)+,clev
+	lea	0(a6,d0.w),a3
+''')
+    if kind == 'wb':
+        s.append('\tmove.w\tcx,d1\n\tand.w\t#15,d1\n\tcmp.w\t#8,d1\n\tbhs.s\t.xc8\n\tsubq.w\t#2,d0\n.xc8:\tmove.w\td0,(a1)+\n\tmove.w\td5,cs\n')
+    else: s.append('\tmove.w\td0,(a1)+\n')
+    s.append('\tmovem.l\ta1/a2,-(sp)\n\tmove.w\td7,-(sp)\n\tmove.w\tcy,d0\n\tadd.w\t#139,d0\n\tmove.w\td0,ycon\n')
+    if kind == 'gh': s.append('\tmove.w\tclev,d0\n\tlsl.w\t#3,d0\n\tlea\tpatt,a1\n\tadd.w\td0,a1\n\tmove.l\ta1,ghp\n')
+    if kind == 'wb': s.append('\tmove.w\tclev,d0\n\tadd.w\td0,d0\n\tlea\twobt,a1\n\tadd.w\td0,a1\n')
+    if kind == 'rf':
+        s.append('\tmove.w\t#%d,d0\n\tsub.w\tcy,d0\n\tsub.w\tcy,d0\n\tmulu\t#40,d0\n\tlea\t0(a3,d0.l),a1\n\tmove.w\tcy,d0\n\tadd.w\t#19,d0\n\tmove.w\td0,rlim\n' % (2 * L.FLOOR - 1))
+    if kind in ('sn', 'rl'):
+        s.append('\tmove.w\tcx,d0\n\tlsr.w\t#4,d0\n\tsub.w\thlc,d0\n\tadd.w\t#32,d0\n\tmove.w\td0,hcc\n')
+    # the cube's BLTCON0 / 1: opaque rows A (the mask row), B shifted alike; OR / XOR rows B, C, D (A a constant)
+    s.append('\tmove.w\td5,d0\n\tror.w\t#4,d0\n\tmove.w\td0,d4\n')
+    if orx: s.append('\tmove.w\t#$07ea,d4\t\t\t; (A a constant: no shift)\n')
+    else: s.append('\tor.w\t#$0f%02x,d4\n' % (0x6a if kind == 'xo' else 0xca))
+    s.append('\tswap\td4\n\tmove.w\td0,d4\n\tmove.l\td4,cons\n')
+    if kind not in ('wb', 'rf', 'sh', 'sn', 'rl'): s.append('%s\tmove.l\td4,BLTCON0(a5)\n' % bw())
+    s.append('\tmove.w\t#139,d7\n')
+    top = '\tlea\t10(a1),a1\t\t\t\t; (the wobble: this row\'s shift)\n' if kind == 'wb' else ''
+    s.append('.xrw:\n' + top + '''	move.w	(a0)+,d0			; the row's runs (0: none)
+	move.w	d0,rcnt
+	beq	.xem
+.xrn:	move.w	(a0)+,d1			; a run: n
+	move.w	(a0)+,d2			; the first pixel
+	move.w	(a0)+,d3			; the last
+	move.l	a3,a4
+	add.w	(a0)+,a4			; the first word
+	move.w	d1,d6
+	addq.w	#1,d6
+	add.w	d6,d6				; (n + 1 words)
+	move.l	a0,a1x
+	lea	0(a0,d6.w),a2			; the planes (after the mask row)
+'''.replace('\tmove.l\ta0,a1x\n', '\tmove.l\ta0,mrow\n'))
+    s.append('''	move.w	d6,d0				; (a0: the next row - the mask row and 4 planes)
+	lsl.w	#2,d0
+	add.w	d6,d0
+	add.w	d0,a0
+''')
+    if kind == 'wb':
+        l1, l2 = lab(), lab()
+        s.append('''	move.w	-10(a1),d0			; (this row's shift)
+	add.w	cs,d0
+	bpl.s	%s
+	add.w	#16,d0
+	subq.l	#2,a4
+	bra.s	%s
+%s:	cmp.w	#16,d0
+	blo.s	%s
+	sub.w	#16,d0
+	addq.l	#2,a4
+%s:	ror.w	#4,d0
+	move.w	d0,d4
+	or.w	#$0fca,d4
+	swap	d4
+	move.w	d0,d4
+	move.l	d4,cons
+''' % (l1, l2, l1, l2, l2))
+    if kind == 'ir':
+        s.append('''	move.w	ycon,d0				; the iris: this row's half width (|y - 100| >= r: none)
+	sub.w	d7,d0
+	sub.w	#100,d0
+	bpl.s	.xi0
+	neg.w	d0
+.xi0:	cmp.w	irr,d0
+	bhs	.xsk
+	add.w	d0,d0
+	move.l	irp,a4
+	move.w	0(a4,d0.w),d0			; hw
+	move.l	mrow,a4
+	move.w	-2(a4),d4			; the first word's offset
+	lsr.w	#1,d4				; g0
+	move.w	d4,-(sp)
+	lsl.w	#4,d4
+	add.w	d4,d2				; ca
+	add.w	d4,d3
+	move.w	d1,d4
+	subq.w	#1,d4
+	lsl.w	#4,d4
+	add.w	d4,d3				; cb
+	move.w	#160,d4
+	sub.w	d0,d4
+	sub.w	cx,d4
+	add.w	#159,d0
+	sub.w	cx,d0
+	cmp.w	d4,d2
+	bge.s	.xi1
+	move.w	d4,d2
+.xi1:	cmp.w	d0,d3
+	ble.s	.xi2
+	move.w	d0,d3
+.xi2:	move.w	(sp)+,d4
+	cmp.w	d3,d2
+	bgt	.xsk
+	move.w	d2,d0				; the clipped words g0'..g1'
+	lsr.w	#4,d0
+	sub.w	d0,d4
+	neg.w	d4				; g0' - g0
+	add.w	d4,d4
+	add.w	d4,a2				; (B from the first clipped word)
+	move.l	a3,a4
+	add.w	d0,a4
+	add.w	d0,a4				; the dest: g0'
+	move.w	d3,d4
+	lsr.w	#4,d4
+	sub.w	d0,d4				; n' - 1
+	and.w	#15,d2
+	and.w	#15,d3
+	lea	mbuf,a1				; the clipped mask row: built
+	moveq	#-1,d0
+	lsr.w	d2,d0
+	moveq	#15,d2
+	sub.w	d3,d2
+	moveq	#-1,d3
+	lsl.w	d2,d3
+	tst.w	d4
+	bne.s	.xj1
+	and.w	d3,d0
+	move.w	d0,(a1)+
+	bra.s	.xj3
+.xj1:	move.w	d0,(a1)+
+	move.w	d4,d2
+	subq.w	#2,d2
+	bmi.s	.xj2
+.xj4:	move.w	#-1,(a1)+
+	dbra	d2,.xj4
+.xj2:	move.w	d3,(a1)+
+.xj3:	clr.w	(a1)+
+	move.w	d1,d0				; B's modulo: (n - n') words
+	subq.w	#1,d0
+	sub.w	d4,d0
+	add.w	d0,d0
+	move.w	d4,d1
+	addq.w	#1,d1				; n'
+	move.l	#mbuf,mrow
+	move.w	d0,bmodv
+''')
+    # the blit: n + 1 words, 4 lines (the planes)
+    s.append('''	move.w	d1,d6
+	addq.w	#1,d6				; (the words: n + 1)
+	move.w	d6,d0
+	add.w	d0,d0
+	move.w	#8000,d2
+	sub.w	d0,d2				; C / D: the next plane
+	neg.w	d0				; A: the mask row again for each plane
+	or.w	#$100,d6			; BLTSIZE: 4 lines
+%s''' % bw())
+    if kind in ('wb', 'rf', 'sh', 'sn', 'rl'): s.append('\tmove.l\tcons,BLTCON0(a5)\n')
+    if kind == 'rf': s.append('\tmove.w\t#0,BLTADAT(a5)\t\t\t; (A\'s carried word: 0 again after the screen door)\n')
+    if kind == 'ir': s.append('\tmove.w\tbmodv,BLTBMOD(a5)\n')
+    if kind == 'gh':
+        s.append('\tmove.w\tycon,d3\n\tsub.w\td7,d3\n\tand.w\t#3,d3\n\tadd.w\td3,d3\n\tmove.l\tghp,a1\n\tmove.w\t0(a1,d3.w),BLTADAT(a5)\n')
+    if orx:
+        s.append('''	move.w	d2,BLTCMOD(a5)
+	move.w	d2,BLTDMOD(a5)
+	move.l	a4,BLTCPT(a5)
+	move.l	a2,BLTBPT(a5)
+	move.l	a4,BLTDPT(a5)
+	move.w	d6,BLTSIZE(a5)
+''')
+    else:
+        s.append('''	move.w	d0,BLTAMOD(a5)
+	move.w	d2,BLTCMOD(a5)
+	move.w	d2,BLTDMOD(a5)
+	move.l	a4,BLTCPT(a5)
+	move.l	a2,BLTBPT(a5)
+	move.l	mrow,BLTAPT(a5)
+	move.l	a4,BLTDPT(a5)
+	move.w	d6,BLTSIZE(a5)
+''')
+    if kind == 'ir': s.append('%s\tmove.w\t#0,BLTBMOD(a5)\n' % bw())
+    if kind == 'rf':
+        l = lab()
+        s.append('''	cmp.w	rlim,d7				; the reflection: on the screen?
+	bhi.s	%s
+	move.w	#%d,d0
+	sub.w	ycon,d0
+	add.w	d7,d0
+	and.w	#3,d0
+	add.w	d0,d0
+	lea	patt+64,a1
+	move.w	0(a1,d0.w),d0			; the screen door: level 8, its row
+	move.l	a4,d3
+	sub.l	a3,d3
+	add.l	(sp),d3				; (no)
+'''.replace('\tadd.l\t(sp),d3\t\t\t\t; (no)\n', '\tadd.l\trrow,d3\n') % (l, 2 * L.FLOOR - 1) +
+'''	move.l	cons,d4
+	and.l	#$f000f000,d4
+	or.l	#$07ea0000,d4			; B, C, D: D = C OR (A AND B), A the screen door (B's shift: its own)
+	and.l	#$0fffffff,d4
+%s	move.l	d4,BLTCON0(a5)
+	move.w	d0,BLTADAT(a5)
+	move.l	d3,BLTCPT(a5)
+	move.l	a2,BLTBPT(a5)
+	move.l	d3,BLTDPT(a5)
+	move.w	d6,BLTSIZE(a5)
+%s:''' % (bw(), l) + '\n')
+    if kind == 'sh':
+        s.append('''	move.w	ycon,d0				; the highlight: plane 3 AND NOT (the mask row AND the shimmer's row)
+	sub.w	d7,d0
+	and.w	#3,d0
+	add.w	d0,d0
+	move.l	shp,a1
+	move.w	0(a1,d0.w),d0
+	move.l	a4,d3
+	add.l	#24000,d3
+	and.w	#$3f,d6
+	or.w	#$40,d6
+	move.l	cons,d4
+	clr.w	d4				; (B: no shift)
+	and.l	#$f0000000,d4
+	or.l	#$0b2a0000,d4			; A, C, D: D = C AND NOT (A AND B), B a constant
+%s	move.l	d4,BLTCON0(a5)
+	move.w	d0,BLTBDAT(a5)
+	move.l	d3,BLTCPT(a5)
+	move.l	mrow,BLTAPT(a5)
+	move.l	d3,BLTDPT(a5)
+	move.w	d6,BLTSIZE(a5)
+''' % bw())
+    if kind in ('sn', 'rl'):
+        s.append('''	move.l	a4,d0				; the highlight: plane 3 AND NOT (the mask row AND the pattern row)
+	sub.l	a3,d0
+	lsr.w	#1,d0
+	add.w	hcc,d0
+	add.w	d0,d0
+	move.w	ycon,d2
+	sub.w	d7,d2
+	and.w	#3,d2
+	lsl.w	#7,d2
+	add.w	d2,d0
+	lea	hl_%s,a1
+	add.w	d0,a1
+	move.l	a4,d3
+	add.l	#24000,d3
+	and.w	#$3f,d6
+	or.w	#$40,d6
+	move.l	cons,d4
+	clr.w	d4
+	and.l	#$f0000000,d4
+	or.l	#$0f2a0000,d4			; A, B, C, D: B the pattern row (no shift)
+%s	move.l	d4,BLTCON0(a5)
+	move.l	d3,BLTCPT(a5)
+	move.l	a1,BLTBPT(a5)
+	move.l	mrow,BLTAPT(a5)
+	move.l	d3,BLTDPT(a5)
+	move.w	d6,BLTSIZE(a5)
+''' % (kind, bw()))
+    s.append('.xsk:\tsubq.w\t#1,rcnt\t\t\t\t; the next run\n\tbne\t.xrn\n.xem:\tlea\t40(a3),a3\n')
+    if kind == 'rf': s.append('\tsub.l\t#40,rrow\n')
+    s.append('''	dbra	d7,.xrw
+	move.w	(sp)+,d7
+	movem.l	(sp)+,a1/a2
+	dbra	d7,.xbb
+''' + BLK_TAIL + '\tbra\tdigits\n')
+    out = ''.join(s)
+    if kind == 'rf': out = out.replace('\tlea\t0(a3,d0.l),a1\n\tmove.w\tcy,d0', '\tlea\t0(a3,d0.l),a1\n\tmove.l\ta1,rrow\n\tmove.w\tcy,d0')
+    return out
