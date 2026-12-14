@@ -1,4 +1,4 @@
-# the show (LINESS.INF) in the emulator: screenshots of its first pages and tests
+# the show (BLTBNCHS.INF) in the emulator: screenshots of its first pages and tests
 import sys, os; sys.path.insert(0, '.'); sys.path.insert(0, '..')
 import numpy as np
 from PIL import Image
@@ -6,7 +6,7 @@ from m68k import Machine, BusError, AddrError, CPUException, Exit
 from syms import prg_syms
 prg, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True)
 data = open(prg, 'rb').read(); S = prg_syms(data)
-M = Machine(); M.load_prg(data); M.files = {'LINESS.INF'}
+M = Machine(); M.load_prg(data); M.files = {'BLTBNCHS.INF'}
 def shot(name):
     raw = np.frombuffer(bytes(M.mem[M.vbase:M.vbase + 32000]), dtype='>u2').reshape(200, 20, 4)
     bits = np.unpackbits(raw.astype('>u2').view(np.uint8).reshape(200, 20, 4, 2).transpose(2, 0, 1, 3).reshape(4, 200, 40), axis=2)

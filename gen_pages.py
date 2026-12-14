@@ -46,7 +46,12 @@ def page(i, c, nc):
         title = '%d/%d %s: %s' % (i + 1, nc, v.split()[1].upper(), c['a'].replace('Shading, ', '').replace(', by ', ' BY ').upper())
     else: title += ': ' + c['a'].upper()
     base = v.replace(' live', '')
-    if v.startswith('Shaded'):
+    if v.startswith('Effects'):
+        import gen_fx
+        k = c['fill'] % gen_fx.NBF; ras = c['fill'] >= gen_fx.NBF
+        title = '%d/%d %s' % (i + 1, nc, gen_fx.title(k, ras))
+        body = gen_fx.page_body(k, ras)
+    elif v.startswith('Shaded'):
         k = (c['fill'] - 10) // 2; f = c['fill']
         body = gen_shade.LOOKTXT[k][:5] + [gen_shade.METHTXT[(f & 1) and (2 if gen_shade.LOOKS[k] in ('1y', 'cy', 'ry') else 1)]]
         if c.get('tuned'):
@@ -58,9 +63,12 @@ def page(i, c, nc):
         if c.get('live'): body = ['The %s, each frame worked out' % base.lower(), 'live by the 68000 (rotation,', 'projection, the visible faces).']
         body += FILL[c['fill']]
         if 'ube' in v: body += ['Edges: ' + {'CPU': 'the CPU', 'Blitter': 'the blitter', 'Smudge': 'smudge'}[c['b']] + '.']
-    lines = [title, ''] + [l for l in body if l is not None]
-    lines = (lines + [''] * 10)[:10]
-    return [l[:40].ljust(40) for l in lines]
+    if len(title) > 40:                                    # (too long with its number: the number on the line below)
+        n, _, t = title.partition(' ')
+        lines = [t, n] + [l for l in body if l is not None]
+    else: lines = [title, ''] + [l for l in body if l is not None]
+    assert len(lines) <= 10 and all(len(l) <= 40 for l in lines), lines   # (nothing clipped: 10 lines of 40)
+    return [l.ljust(40) for l in lines + [''] * (10 - len(lines))]
 
 def pages_data(a, CFG):
     a('\t.even')

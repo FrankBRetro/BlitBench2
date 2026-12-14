@@ -32,6 +32,7 @@ class ADF:
         s.d = bytearray(BS * NB); s.used = {0, 1, ROOT, BM}; s.next = ROOT + 2; s.label = label
         s.dirs = {'': ROOT}; s.children = {ROOT: []}
     def alloc(s):
+        if len(s.used) >= NB: raise SystemExit('adf.py: the files do not fit on a floppy (880K)')
         while s.next in s.used:
             s.next += 1
             if s.next >= NB: s.next = 2

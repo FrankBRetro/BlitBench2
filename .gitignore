@@ -19,3 +19,16 @@ amiga/run_fast/
 *.tgz
 LINESR.INF
 LINESS.INF
+*.PK
+build_cb/
+amiga/build_cb/
+sfx/build/
+BLTBNCHT.PRG
+amiga/run/AMILINES*
+*.ADF
+amiga/*.bin
+amiga/*.lst
+amiga/ami_*.s
+amiga/ami.s
+emu/*.lst
+amiga/run/EMULATOR.TXT

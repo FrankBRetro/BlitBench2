@@ -1,4 +1,4 @@
-# A small 68000 + Atari ST(E) model for testing LINES.PRG: the CPU subset the program uses (generic EA modes,
+# A small 68000 + Atari ST(E) model for testing BLTBNCH2.PRG: the CPU subset the program uses (generic EA modes,
 # sizes, flags), RAM with bus errors past the end, the blitter (as Hatari's blitter.c: HOP / LOP / skew / FXSR /
 # smudge / end masks), the shifter base and palette, and stubs for the TOS calls LINES makes.
 import struct
@@ -50,7 +50,9 @@ class Blitter:
             lambda S, D: ~D, lambda S, D: S | ~D, lambda S, D: ~S, lambda S, D: ~S | D, lambda S, D: ~S | ~D,
             lambda S, D: 0xffff]
     def run(s):
-        r = s.r; m = s.m; s.blits += 1
+        r = s.r; m = s.m
+        if r['yc'] == 0: r['ctrl'] &= 0x7f; return       # (BUSY with Y_COUNT 0: no blit, BUSY cleared, as Hatari)
+        s.blits += 1
         sxi, syi, dxi, dyi = sx(r['sxi'], 2), sx(r['syi'], 2), sx(r['dxi'], 2), sx(r['dyi'], 2)
         xreset = r['xc'] or 65536; yc = r['yc'] or 65536
         hop = r['hop'] & 3; lop = r['op'] & 15; smudge = r['ctrl'] & 0x20; line = r['ctrl'] & 15
@@ -88,7 +90,7 @@ class Blitter:
             line = (line + (1 if dyi >= 0 else -1)) & 15
             yc -= 1
         r['src'], r['dst'] = src, dst; r['yc'] = 0; r['xc'] = xreset & 0xffff
-        r['ctrl'] = (r['ctrl'] & 0x60) | line
+        r['ctrl'] = (r['ctrl'] & 0x60) | line              # (BUSY clear: done)
     def shift(s, sxi):
         s.buffer = (s.buffer >> 16) if sxi < 0 else (s.buffer << 16) & 0xffffffff
     def fetch(s, w, sxi):
@@ -140,6 +142,7 @@ class Machine:
         if 0xff8240 <= a < 0xff8260:
             w = s.palette[(a - 0xff8240) >> 1]; return (w >> 8) if not a & 1 else w & 0xff
         if a in (0xff8201, 0xff8203, 0xff820d): return 0
+        if 0xfffa00 <= a < 0xfffa40: return getattr(s, 'mfp', {}).get(a, 0)    # (the MFP: its registers kept, no interrupts)
         raise BusError('read $%06x' % a)
     def io_w(s, a, v):
         if s.blt and 0xff8a00 <= a < 0xff8a3e: return s.blt.write(a, v)
@@ -150,6 +153,9 @@ class Machine:
         if a == 0xff8201: s.vbase = (s.vbase & 0x00ffff) | (v << 16); return
         if a == 0xff8203: s.vbase = (s.vbase & 0xff00ff) | (v << 8); return
         if a == 0xff820d: s.vbase = (s.vbase & 0xffff00) | v; return
+        if 0xfffa00 <= a < 0xfffa40:
+            if not hasattr(s, 'mfp'): s.mfp = {}
+            s.mfp[a] = v; return
         raise BusError('write $%06x' % a)
     # ---------------------------------------------------------------- loading
     def load_prg(s, data, base=0x20000):
@@ -273,6 +279,12 @@ class Machine:
         if op == 0x4e71: return                                        # nop
         if (op & 0xfff0) == 0x4e40: return s.trap(op & 15)
         if (op & 0xf000) == 0xa000: return s.linea(op)
+        if (op & 0xffc0) == 0x40c0:                                    # move sr,<ea>
+            v = (getattr(s, 'srhi', 0x2300) & 0xff00) | (s.X << 4) | (s.N << 3) | (s.Z << 2) | (s.V << 1) | s.C
+            s.put(s.ea((op >> 3) & 7, op & 7, 2), 2, v); return
+        if (op & 0xffc0) == 0x46c0:                                    # move <ea>,sr
+            v = s.get(s.ea((op >> 3) & 7, op & 7, 2), 2)
+            s.srhi = v & 0xff00; s.X, s.N, s.Z, s.V, s.C = (v >> 4) & 1, (v >> 3) & 1, (v >> 2) & 1, (v >> 1) & 1, v & 1; return
         if hi in (1, 2, 3):                                            # move
             size = {1: 1, 3: 2, 2: 4}[hi]
             src = s.ea((op >> 3) & 7, op & 7, size); v = s.get(src, size)
@@ -506,6 +518,7 @@ class Machine:
                     s.icount += 1
                     if s.icount >= s.next_vbl: s.next_vbl = s.icount + 20000; s.vbl_tick(); break
             elif fn == 64: s.D[0] = 2 if s.blt else 0
+            elif fn == 25: s.D[0] = 0                     # Ikbdws: (the keyboard processor isn't modelled)
             else: raise CPUException('XBIOS %d' % fn)
         else: raise CPUException('trap #%d' % n)
     def linea(s, op):

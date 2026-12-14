@@ -1,5 +1,5 @@
-# AMILINES end to end in the Amiga model: exec / dos / graphics stubbed (their jump tables: a trap each), the VBL
-# from the model, MEASV and WARM cut down: the take-over, every configuration, the give-back, AMILINES.TXT
+# BlitBench 2 end to end in the Amiga model: exec / dos / graphics stubbed (their jump tables: a trap each), the VBL
+# from the model, MEASV and WARM cut down: the take-over, every configuration, the give-back, BLTBNCH2.TXT
 import sys, os, re, subprocess, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_ami
@@ -25,7 +25,7 @@ def trap(n):
     pc = M.pc - 2; lib = min((b for b in (EXEC, DOS, GFX) if b > pc), key=lambda b: b - pc); lvo = pc - lib
     if lib == EXEC:
         if lvo == -552: M.D[0] = {'dos.library': DOS, 'graphics.library': GFX}[cstr(M.A[1])]
-        elif lvo == -198: M.D[0] = 0x48000 if M.D[0] <= 0x37000 else 0   # (chip: not more than is free)
+        elif lvo == -198: M.D[0] = 0x30000 if M.D[0] <= 0x50000 else 0   # (chip: not more than is free)
         elif lvo == -276: M.D[0] = 0
         elif lvo in (-414, -210, -132, -138): pass
         else: raise Exit('exec LVO %d' % lvo)
@@ -47,7 +47,7 @@ M.trap = trap
 # chip only), stenchip pointed at them once the program has set it
 IMGCHIP = 0x10000
 M.mem[IMGCHIP:IMGCHIP + 96768] = bytes(M.rb(S['stenimg'] + i) for i in range(96768))
-M.A[7] = 0x40000; M.push(0x1e00); M.pc = S['start']; n = 0
+M.A[7] = 0xf000; M.push(0x1e00); M.pc = S["start"]; n = 0
 while M.pc != 0x1e00:
     M.step(); n += 1
     if n % 5000 == 0 and M.rl(S['stenchip']) == S['stenimg']: M.wl(S['stenchip'], IMGCHIP)
@@ -72,7 +72,7 @@ for k in range(3):
     for n in range(100):
         w0, w1 = M.rw(a), M.rw(a + 2); a += 4
         if (w0, w1) == (0xffff, 0xfffe): break
-        assert not w0 & 1, 'copper: a wait or skip at %x' % (a - 4)
+        if w0 & 1: break                                 # (a wait: the rasters' changes follow - the effects' lists)
         reg[w0] = w1
     planes = [(reg.get(0xe0 + 4 * p, -1) << 16) | reg.get(0xe2 + 4 * p, -1) for p in range(4)]
     want = [scr + 40 * p for p in range(4)]

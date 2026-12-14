@@ -1,4 +1,4 @@
-"""AMILINES stage 2: the cube, the torus and the road on the Amiga - the ST's precalculated frames (gen_cube,
+"""BlitBench 2 stage 2: the cube, the torus and the road on the Amiga - the ST's precalculated frames (gen_cube,
 gen_torus, gen_road: the same corners, faces, colours and drawing order), drawn each frame into the Amiga's
 interleaved planes (a row: plane 0's 40 bytes, then 1, 2, 3) with the four fills:
   0 span, CPU       - the ST's: each face's edges stepped into left / right tables, a row at a time
@@ -1121,6 +1121,14 @@ def data(a, words, bytes_):
 def blobs(a):
     """the frames and the images, each in a hunk of its own (hk_<n>_<any|chip>: build.py splits the program there),
     so no one piece is too big for a 512K chip + 512K slow A500: the images straight into chip memory (the blitter's)"""
+    import os as _os
+    if _os.environ.get('FXONLY', '') not in ('', '0'):  # (FXONLY: only FXLAB's effects - the 3D frames and images left out)
+        a('\t.even')
+        for hk, labs in (('hk_1_any', ('cubedat', 'bcubedat')), ('hk_2_any', ('torusdat',)), ('hk_3_any', ('btorusdat',)),
+                         ('hk_4_any', ('roadoff', 'roaddat')), ('hk_5_chip', ('stenimg',))):
+            a(hk + ':')
+            for l in labs: a(l + ':\tdc.l\t0')
+        return
     def blob(name, rec):
         a(name + ':')
         for i in range(0, len(rec), 32): a('\tdc.b\t' + ','.join(str(b) for b in rec[i:i + 32]))

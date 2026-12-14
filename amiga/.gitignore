@@ -1,5 +1,5 @@
 kick/
-run/AMILINES.TXT
+run/BLTBNCH2.TXT
 run/EMULATOR.TXT
 run/fs-uae.log
 run/amilines.fs-uae
@@ -11,7 +11,12 @@ run/l/
 run/libs/
 run/devs/
 *.uaem
-run/AMILINES_CHIP.TXT
-run/AMILINES_FAST.TXT
+run/BLTBNCH2_CHIP.TXT
+run/BLTBNCH2_FAST.TXT
 run_chip/
 run_fast/
+run/BLTBNCHF*.TXT
+run/BLTBNCHF.uaem
+run/.fxonly
+run/AMILINES*
+run/BLTBNCHC*.TXT

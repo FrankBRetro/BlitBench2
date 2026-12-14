@@ -1,4 +1,4 @@
-# A small 68000 + Atari ST(E) model for testing LINES.PRG: the CPU subset the program uses (generic EA modes,
+# A small 68000 + Atari ST(E) model for testing BLTBNCH2.PRG: the CPU subset the program uses (generic EA modes,
 # sizes, flags), RAM with bus errors past the end, the blitter (as Hatari's blitter.c: HOP / LOP / skew / FXSR /
 # smudge / end masks), the shifter base and palette, and stubs for the TOS calls LINES makes.
 import struct

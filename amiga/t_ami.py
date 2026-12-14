@@ -1,4 +1,4 @@
-# AMILINES in the Amiga model: the line routines against references (the CPU's: the ST's Bresenham; the blitter's:
+# BlitBench 2 in the Amiga model: the line routines against references (the CPU's: the ST's Bresenham; the blitter's:
 # the line mode's 4S - 2L rule), every colour and octant; then whole frames of the motion, both methods
 import sys, os, random, subprocess, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

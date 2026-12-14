@@ -1,5 +1,5 @@
-"""AMILINES's pages: before each configuration (the synced pass) a page of text for 2.5 seconds - what it draws and
-how - 10 lines of 40 characters, as LINES's on the STE (gen_pages.py). (C) 2026 Francis C Bullen"""
+"""BlitBench 2's (Amiga) pages: before each configuration (the synced pass) a page of text for 2.5 seconds - what it draws and
+how - 10 lines of 40 characters, as BlitBench 2's on the STE (gen_pages.py). (C) 2026 Francis C Bullen"""
 import os, sys
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(here))
 import gen_pages as GP, gen_shade as GS
@@ -20,8 +20,29 @@ IMG = {0: GP.IMG[0], 2: GP.IMG[2], 3: ['Zoom 2x by the blitter: two copies of', 
        6: GP.IMG[6], 7: ['Shrink 1/2 by the blitter: two copies', 'of the source, the bits packed in 4,', '2, 1 at a time.'], 8: GP.IMG[8]}
 VNAME = {0: 'LINES', 1: 'CUBE', 2: 'TORUS', 3: 'ROAD', 4: 'FILL', 5: 'IMAGE'}
 
+AMETH = {'mir': [['By the CPU: the same pixels, 68000', 'code written for it (rows, lines).'],
+                 ['By the blitter: each row a blit (A the', 'mask, B the half frame shifted), lines', 'by its line mode.']],
+         'wire': [['By the CPU: the same pixels as the line', 'mode, every plane in one pass.'],
+                  ['By the blitter: its line mode, a blit', 'a plane (set where the colour has it).']],
+         'fire': [['By the CPU: the adders in registers,', 'one pass, all 4 bit planes at once.'],
+                  ['By the blitter: 16 blits a frame - a', 'minterm the sum, another the carry.']]}
+ADESC = {0: ['A cube turning, its edges in depth', 'colours, brushes 1-3 pixels wide by', 'depth.'],
+         1: ['The cube\'s edges as plane trails: one', 'plane cleared a frame, the lines drawn', 'into it, the palette turned.'],
+         2: ['The cube on a cleared screen, the', 'palette fading between 4 hues.'],
+         6: ['A 16-level fire: each pixel the', 'average of those below, cooled. The 4', 'level bits as 4 bitmaps, the sums done', 'bit by bit: full adders.']}
 def page(i, cfg, nc):
     scene, meth, n, f = cfg
+    if scene == 6:                                  # FXLAB's effects
+        import gen_fx
+        k = f % gen_fx.NB; ras = f >= 2 * gen_fx.NB
+        title = '%d/%d %s, %s%s' % (i + 1, nc, gen_fx.SHORT[k].upper(), 'BLITTER' if meth else 'CPU', ' +RAS' if ras else '')
+        grp = 'wire' if k < 6 else 'fire' if k < 9 else 'mir'
+        body = ADESC.get(k, gen_fx.DESC[k]) + AMETH[grp][meth] + (['Rasters: the copper, every 2 lines.'] if ras else [])
+        if len(title) > 40:
+            n_, _, t_ = title.partition(' '); lines = [t_, n_] + body
+        else: lines = [title, ''] + body
+        assert len(lines) <= 10 and all(len(l) <= 40 for l in lines), lines
+        return [l.ljust(40) for l in lines + [''] * (10 - len(lines))]
     fl, hi = f & 0xff, f >> 8
     big, live, ehb, nasty = hi & 1, hi >> 1 & 1, hi >> 2 & 1, hi >> 3 & 1
     v = ('BIG ' if big else '') + VNAME[scene] + (' LIVE' if live else '') + (' EHB' if ehb else '') + (' NASTY' if nasty else '')

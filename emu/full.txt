@@ -1,0 +1,16 @@
+shot 0 at 380074 instr, 19 VBL, 1s: mode 0, 40 lines: screen = reference
+shot 1 at 1900073 instr, 95 VBL, 5s: mode 0, 160 lines: screen = reference
+shot 2 at 4020074 instr, 201 VBL, 14s: mode 1, 40 lines: screen = reference
+shot 3 at 5980074 instr, 299 VBL, 30s: mode 1, 160 lines: screen = reference
+shot 4 at 8220073 instr, 411 VBL, 48s: mode 2, 40 lines: screen = reference
+shot 5 at 10840074 instr, 542 VBL, 69s: mode 2, 160 lines: screen = reference
+shot 6 at 15180073 instr, 759 VBL, 104s: mode 1, 255 lines: 24 PIXELS DIFFER
+shot 7 at 20320073 instr, 1016 VBL, 145s: mode 2, 255 lines: 24 PIXELS DIFFER
+shot 8 at 28960074 instr, 1448 VBL, 181s: mode 0, 255 lines: screen = reference
+shot 9 at 36100073 instr, 1805 VBL, 198s: CUBE fill 0, lines 0, frame 9: screen = reference
+shot 10 at 37040074 instr, 1852 VBL, 202s: CUBE fill 1, lines 1, frame 29: screen = reference
+shot 11 at 37720073 instr, 1886 VBL, 204s: CUBE fill 2, lines 0, frame 49: screen = reference
+shot 12 at 38360073 instr, 1918 VBL, 206s: CUBE fill 3, lines 2, frame 69: screen = reference
+shot 13 at 39000089 instr, 1950 VBL, 209s: CUBE fill 1, lines 2, frame 89: screen = reference
+END hook
+instr 39260076, VBLs 1963, blits 665898, blit words 7819216

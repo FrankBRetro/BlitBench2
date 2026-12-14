@@ -1,8 +1,8 @@
-# AMILINES - LINES on the Amiga (A500), head to head with the STE
+# BlitBench 2 on the Amiga (A500), head to head with the STE (was AMILINES)
 
-Everything LINES measures on the STE, less smudge (the Amiga has no halftone):
+Everything BlitBench 2 measures on the STE, less smudge (the Amiga has no halftone):
 
-- **Lines**: the same lines as LINES - the same Lissajous presets, sine table, ring of ends, TOP and colours by age -
+- **Lines**: the same lines as on the STE - the same Lissajous presets, sine table, ring of ends, TOP and colours by age -
   erased and drawn every frame, by the 68000 (the STE's Bresenham routines) or by the blitter's line mode (a blit a
   plane: minterm $CA sets, $0A clears; the octant, error and moduli worked out once a line). 40, 160 and 255 lines.
 - **Cube, torus, road**: the STE's precalculated frames (the same corners, faces, colours and drawing order), filled
@@ -44,6 +44,34 @@ Everything LINES measures on the STE, less smudge (the Amiga has no halftone):
   from the track, ~850 polygons culled, turned, clipped in 3D, projected and sorted). The live frame's time less the
   precalculated one's is the maths.
 
+**FXLAB's effects (scene 6, `gen_amifx.py`)**, all 18, like for like with the STE's: each by the blitter (the A500's
+blitter wherever it does the same job) and by the CPU (68000 code written for it), both drawing the same pixels
+(`t_fx.py` checks every frame against the STE's model, the lines the line mode's), then all again with the rasters:
+- **Wireframes**: the edges by the line mode (a blit a plane: set where the colour has the plane, cleared where not;
+  plane trails: one plane, ORed), wide lines side by side; the CPU's the same pixels (the line mode's 4S - 2L rule),
+  every plane in one pass. The boxes and planes cleared by the blitter (D only) or the CPU. The torus knot, rings and
+  spiked ball turned live by the STE's own 68000 code.
+- **Fire**: the STE's adders in 16 blits a frame instead of 51 - one minterm gives a full adder's sum (A ^ B ^ C),
+  another its carry (the majority), so each bit is 2 blits; the neighbour below left or right through A's shifter
+  (ascending ASH 1 with BLTALWM $FFFE, or descending with $7FFF, so the zero border words stay zero), the cooling's
+  halftone as a plane (the A500 has no halftone RAM: 16 rows by the CPU, copied down by one blit). The wireframe's fuel
+  by the line mode into the top bit plane. The CPU's: the STE's register adders (one pass, all 4 planes at once).
+- **Halls of mirrors** (complex stencil mapping): the last frame halved by the CPU (both versions: the blitter cannot
+  pair pixels), then each face row a blit a step, the 4 interleaved planes as its 4 rows - X + 1 words from the word
+  before the span (left unchanged), A a ruler of end masks (word 0 none, word 1 the left end, BLTALWM the right; ANDed
+  with the face's Bayer row for the halftone), B the half frame shifted by BSH (or the colour block), C = D the
+  screen: filled (colour, cleared under plane 3, ORed in), see-through, halftone, XOR, NOT source; edges by the line
+  mode.
+- **Rasters**: the copper, every 2 lines over the effect's rows (the STE's), colours 1-15 from FXLAB's tint layers:
+  each list's WAITs and moves made once, each frame's 15 colours a change written in by the CPU - no interrupt, no
+  blitter halted. The lists are 6.5K each (COPL).
+
+The effects are a second program, `BLTBNCHF` (built with FXONLY=1: their code, frames and 6.5K copper lists), run after
+`BLTBNCH2` (built with NOFX=1: everything else, as before) - together they would not fit a 512K chip + 512K slow A500.
+`build.py` makes both; the boot runs one after the other; `BLTBNCHF` writes `BLTBNCHF.TXT` (run_amiga.sh: `run/BLTBNCHF_CHIP.TXT`,
+`_FAST.TXT`). `./run_amiga.sh view` runs only the effects (72 configurations, about 15 minutes) on the plain A500 at
+its own speed (no warp) to watch them: `run/BLTBNCHF_VIEW.TXT`.
+
 **4 planes against 6 (EHB).** A set of the tests (the lines, the cube, torus, road, big cube and big torus with the
 4 fills) is run again with a 6-plane display: BPLCON0 $6200 (extra half-brite), planes 5 and 6 pointing at a blank
 buffer in chip RAM - the same picture, the drawing still into the 4 interleaved planes - so the only difference is the
@@ -57,11 +85,11 @@ so it shows whether code in fast RAM - needing the chip bus only for the screen 
 better. A graph for each sets the STE (the baseline) beside the A500 nice and nasty, in chip / slow and in fast RAM.
 
 **FASTFIRST.** Kickstart 1.3 puts the A500's slow RAM ($C00000, on the chip bus) ahead of Zorro II fast RAM in exec's
-memory list, so AmigaDOS would load AMILINES into the slow RAM even with fast RAM fitted (as Workbench 1.3's
+memory list, so AmigaDOS would load BlitBench 2 into the slow RAM even with fast RAM fitted (as Workbench 1.3's
 FastMemFirst fixes). The boot runs `FASTFIRST` first (`fastfirst.s`, our own few lines): any true fast RAM goes to
 the front of the list. Without fast RAM it does nothing.
 
-**Chip and fast RAM.** `run_amiga.sh` runs AMILINES twice: on the plain A500 (512K chip + 512K slow: the code shares
+**Chip and fast RAM.** `run_amiga.sh` runs BlitBench 2 twice: on the plain A500 (512K chip + 512K slow: the code shares
 the bus with the display and the blitter) and with 2 MB of fast RAM added (the code, the frames and the live maths'
 tables and work areas in fast RAM, so the 68000 runs at full speed while the blitter and the display use chip RAM).
 The CPU and the blitter work in parallel: a blit is started and the 68000 goes on (the next frame's motion and live
@@ -74,26 +102,27 @@ Each synced to the VBL and free-running, measured the STE's way: 4 frames to set
 The screens are interleaved (a row: the 4 planes' 40 bytes in turn, 160 bytes like the STE) and triple buffered (a
 frame is never drawn on the screen being shown or waiting to be).
 
-AMILINES is an AmigaDOS program: it allocates its screens (chip RAM), takes the machine over while it measures (its own
-copper lists and VBL interrupt; Forbid), gives it back, prints its figures and writes `AMILINES.TXT` next to itself.
+BlitBench 2 is an AmigaDOS program: it allocates its screens (chip RAM), takes the machine over while it measures (its own
+copper lists and VBL interrupt; Forbid), gives it back, prints its figures and writes `BLTBNCH2.TXT` next to itself.
 Its first line says what it ran on: `EMULATOR.TXT` next to it (written by `run_amiga.sh`) names the emulator; without
 it, a UAE drive in the system says UAE; otherwise `real Amiga`.
 
 | | |
 |---|---|
-| `./run_amiga.sh` | builds, runs FS-UAE as a cycle-exact A500 (68000, OCS, 512K chip + 512K slow, Kickstart 1.3) booting from `run/`, twice (`AMILINES_CHIP.TXT`, then with 2 MB fast RAM `AMILINES_FAST.TXT`), closes FS-UAE after each, writes `AMIGA_VS_STE.PDF` with `../LINES.PDF` (the STE's: `../run.sh report`) |
+| `./run_amiga.sh` | builds, runs FS-UAE as a cycle-exact A500 (68000, OCS, 512K chip + 512K slow, Kickstart 1.3) booting from `run/`, twice (`BLTBNCH2_CHIP.TXT`, then with 2 MB fast RAM `BLTBNCH2_FAST.TXT`), closes FS-UAE after each, writes `AMIGA_VS_STE.PDF` with `../BLTBNCH2.PDF` (the STE's: `../run.sh report`) |
+| `./run_amiga.sh view` | FXLAB's effects only (BLTBNCHF), chip RAM, normal speed (to watch), `run/BLTBNCHF_VIEW.TXT` |
 | `./run_amiga.sh chip` / `fast` | one run only; `serial`: both, one after the other (the default runs them at once, each in its own FS-UAE and its own copy of `run/`: `run_chip/`, `run_fast/`) |
-| `./run_amiga.sh adf` | `AMILINES.ADF`: a bootable disk for a real A500 (boots straight into AMILINES; leave it write-enabled for `AMILINES.TXT`) |
-| `./run_amiga.sh compare [CHIP [FAST]]` | the comparison from any `AMILINES.TXT` files (e.g. copied off the real disk; a fast-RAM one is recognised by its `CODE` line) |
+| `./run_amiga.sh adf` | `BLTBNCH2.ADF`: a bootable disk for a real A500 (boots straight into BlitBench 2; leave it write-enabled for `BLTBNCH2.TXT`) |
+| `./run_amiga.sh compare [CHIP [FAST]]` | the comparison from any `BLTBNCH2.TXT` files (e.g. copied off the real disk; a fast-RAM one is recognised by its `CODE` line) |
 
 `AMIGA_VS_STE.PDF`: the lines and the 3D views side by side, then each test broken down (what it draws, the figures,
 like for like and each machine's best), then every test's winner and the conclusions worked out from the figures.
-It needs the STE's `LINES.PDF` from the same LINES build (`../run.sh report`).
+It needs the STE's `BLTBNCH2.PDF` from the same BlitBench 2 build (`../run.sh report`).
 
-On the Amiga: the disk's `s/startup-sequence` runs it; from a Shell in its folder, `Execute RunAmiLines`.
+On the Amiga: the disk's `s/startup-sequence` runs it; from a Shell in its folder, `Execute RunBlitBench`.
 Kickstart: `kick/kick13.rom` (yours; never shipped) or `KICK=/path`. FS-UAE: found in /Applications or `FSUAE=/path`.
 
-AMILINES is in hunks: the code, the frames (each in a data hunk of its own, so no one piece is too big for a
+BlitBench 2 is in hunks: the code, the frames (each in a data hunk of its own, so no one piece is too big for a
 512K chip + 512K slow A500) and the stencils' images (a chip hunk, for the blitter). `t_hunks.py` reads it back as
 LoadSeg would and checks every relocation.
 

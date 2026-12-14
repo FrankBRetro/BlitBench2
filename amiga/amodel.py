@@ -1,4 +1,4 @@
-# A small Amiga (A500, OCS) model on the 68000 model of m68k.py, for testing AMILINES without an emulator: chip RAM
+# A small Amiga (A500, OCS) model on the 68000 model of m68k.py, for testing BlitBench 2 without an emulator: chip RAM
 # (512 KB at 0), slow RAM (512 KB at $C00000), the custom chips' blitter (area mode with shifts, masks, minterms,
 # descending mode and the fill; line mode with the octants, SING and the texture), DMACONR (never busy: a blit
 # runs when BLTSIZE is written), and the rest of the custom registers kept as plain storage.

@@ -1,0 +1,6 @@
+; RunBlitBench - from a Shell or CLI in this folder: Execute RunBlitBench
+; The benchmark takes the machine over (CUBEBOB about 10 minutes, then about 35, then the effects), then prints its figures and writes BLTBNCHC.TXT, BLTBNCH2.TXT and BLTBNCHF.TXT.
+FASTFIRST
+BLTBNCHC
+BLTBNCH2
+BLTBNCHF

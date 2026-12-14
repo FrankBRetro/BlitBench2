@@ -1,5 +1,5 @@
 """The benchmark report for gen.py: R runs every view in every mode, synced to the VBL and free-running, and
-writes LINES.PDF. The PDF is built here as a template - text, tables, bar charts, the xref - with fixed-width slots
+writes BLTBNCH2.PDF. The PDF is built here as a template - text, tables, bar charts, the xref - with fixed-width slots
 for every number; the 68000 fills the slots from its measurements and writes the file (GEMDOS).
 (C) 2026 Francis C Bullen"""
 
@@ -34,6 +34,14 @@ for f in range(4): CFG.append(dict(scene=2, mode=0, n=40, fill=f, live=1, view='
 for f in range(4): CFG.append(dict(scene=1, mode=1, n=40, fill=f, big=1, live=1, view='Big cube live', a=FILLS[f], b=METH[1]))
 for f in range(4): CFG.append(dict(scene=2, mode=0, n=40, fill=f, big=1, live=1, view='Big torus live', a=FILLS[f], b=''))
 for f in range(4): CFG.append(dict(scene=3, mode=0, n=40, fill=f, live=1, view='Road live', a=FILLS[f], b=''))
+import gen_fx                                               # FXLAB's effects (scene 6): smudge wireframes, fire, complex stencil mapping;
+for r in (0, 1):                                            # each effect by the blitter, then by the CPU (side by side, as the rest)
+    for k in [j + c * gen_fx.NB for j in range(gen_fx.NB) for c in (0, 1)]: CFG.append(dict(scene=6, mode=int(k < gen_fx.NB), n=40, fill=k + r * gen_fx.NBF,
+                                                 view='Effects, rasters' if r else 'Effects', a=gen_fx.BFX[k][0],
+                                                 b='CPU' if k >= gen_fx.NB else 'Blitter'))
+import os
+FXONLY = os.environ.get('FXONLY', '') not in ('', '0')    # (FXONLY=1 at build: only FXLAB's effects measured, 3 pages)
+if FXONLY: CFG = [c for c in CFG if c['scene'] == 6]
 SUBSET = False                                              # (for now: only the by-word shading - CPU, smudge, tuned smudge)
 TUNED_F = (10, 14, 16, 20, 22)                              # (the by-word looks' CPU fills: 1x, 1xy, cx, cxy, rx)
 if SUBSET:
@@ -53,8 +61,10 @@ def cidx(view, **k):
 
 # ---------------------------------------------------------------- the slots
 K_FPS, K_PXS, K_PPXS, K_POLY, K_RATIO, K_BAR, K_TEXT, K_BARC = 1, 2, 3, 4, 5, 6, 7, 8
+K_CNT = 9                                                  # (a CUBEBOB count: cb_results word a; 0: not run)
+K_CBR = 10                                                 # (CUBEBOB bobs a second, 1 decimal: count a x frames / VBLs of its timed window x 50)
 T_MACH, T_TOS, T_BLT, T_DATE, T_TIME, T_EMU = 1, 2, 3, 4, 5, 6
-NPAGES = 1 if SUBSET else 9
+NPAGES = 1 if SUBSET else (3 if FXONLY else 15)
 M_FPS, M_PPXS = 1, 3                                       # the metric a bar shows (the kind's number)
 class Slot:
     def __init__(s, width, kind, a=0, b=0, c=0): s.width, s.kind, s.a, s.b, s.c = width, kind, a, b, c
@@ -84,13 +94,17 @@ class Page:
     def line(s, x0, y0, x1, y1, c=GREY, w=0.5):
         s.raw('%s RG %g w %g %g m %g %g l S\n' % (col(c), w, x0, y0, x1, y1))
 
+PAGEN = [0]
+from version import VERSION
 def header(p, title, sub, page):
     p.rect(0, H - 64, W, 64, (0.12, 0.16, 0.24))
-    p.text(40, H - 38, 'LINES', 'F2', 24, (1, 1, 1))
-    p.text(118, H - 38, title, 'F1', 16, (0.85, 0.9, 1))
+    p.text(40, H - 38, 'BlitBench 2', 'F2', 24, (1, 1, 1))
+    p.text(186, H - 38, title, 'F1', 16, (0.85, 0.9, 1))
+    p.text(W - 40 - 5 * 4.6, H - 30, 'v' + VERSION, 'F1', 8, (0.7, 0.76, 0.86))
     p.text(40, H - 54, sub, 'F1', 8.5, (0.7, 0.76, 0.86))
+    PAGEN[0] += 1; page = PAGEN[0]                          # (numbered as built: build()'s order)
     p.text(W - 40 - 6 * 8, H - 54, 'page %d of %d' % (page, NPAGES), 'F1', 8, (0.7, 0.76, 0.86))
-    p.text(40, 24, '(C) 2026 Francis C Bullen  -  written by LINES.PRG on the machine itself', 'F1', 7.5, GREY)
+    p.text(40, 24, '(C) 2026 Francis C Bullen  -  written by BLTBNCH2.PRG v%s on the machine itself' % VERSION, 'F1', 7.5, GREY)
 
 def table(p, x0, y, cols, rows, size=8.5, rowh=13.5):
     """cols: (title, x, kind 'l' text left at x / 'r' slot right edge at x); rows: lists of str or Slot"""
@@ -311,7 +325,7 @@ def page_pattern():
             ('FPS free', 386, 'r'), ('free/sync', 446, 'r'), ('vs plain span', 520, 'r')]
     rows = []; views = []
     for i, c in enumerate(CFG):
-        if c['fill'] < 6 or c.get('live') or c['view'] in ('Fill', 'Image', 'Shaded cube', 'Shaded torus'): continue
+        if c['fill'] < 6 or c.get('live') or c['view'] in ('Fill', 'Image', 'Shaded cube', 'Shaded torus') or c['scene'] == 6: continue
         if c['view'] not in views: views.append(c['view'])
         k = dict(mode=c['mode']) if 'ube' in c['view'] else {}
         span = cidx(c['view'], fill=c['fill'] - 6, **k)
@@ -460,9 +474,96 @@ def page_shade():
         p.text(40, y, t, 'F1', 7, (0.25, 0.25, 0.3)); y -= 8.5
     return p
 
+def page_fx(r, pg):
+    """the effects, without (r 0) or with the rasters: the blitter against the CPU (the same steps, a software blitter)"""
+    p = Page()
+    header(p, 'benchmark report: effects' + (', with rasters' if r else ''),
+           'smudge wireframes, blitter fire, complex stencil mapping: the blitter and the CPU' + (' - colours 1-15 every 2 lines' if r else ''), pg)
+    y = H - 88
+    NB = gen_fx.NB
+    def ix(k, cpu): return cidx('Effects, rasters' if r else 'Effects', fill=k + cpu * NB + r * gen_fx.NBF)
+    cols = [('Effect', 46, 'l'), ('Blitter sync', 262, 'r'), ('Blitter free', 316, 'r'), ('CPU sync', 364, 'r'), ('CPU free', 410, 'r'),
+            ('blitter/CPU', 464, 'r')] + ([('blt ras', 510, 'r'), ('CPU ras', 556, 'r')] if r else [])
+    rows = []
+    for k in range(NB):
+        b, c = ix(k, 0), ix(k, 1)
+        row = [gen_fx.SHORT[k], Slot(6, K_FPS, R(1, b)), Slot(6, K_FPS, R(0, b)), Slot(6, K_FPS, R(1, c)), Slot(6, K_FPS, R(0, c)),
+               Slot(5, K_RATIO, R(0, b), R(0, c))]
+        if r:                                               # the rasters' cost: each one's free rate with them over without
+            row.append(Slot(5, K_RATIO, R(0, b), R(0, cidx('Effects', fill=k))))
+            row.append(Slot(5, K_RATIO, R(0, c), R(0, cidx('Effects', fill=k + NB))))
+        rows.append(row)
+    y = table(p, 46, y, cols, rows, size=7.5, rowh=10.5)
+    y -= 8
+    p.rect(40, y - 2, 8, 8, CFREE); p.text(52, y - 1, 'blitter, free-running', 'F1', 8)
+    p.rect(160, y - 2, 8, 8, CSYNC); p.text(172, y - 1, 'CPU, free-running', 'F1', 8); y -= 14
+    X0 = 160
+    for k in range(NB):
+        b, c = ix(k, 0), ix(k, 1)
+        p.text(40, y - 5, gen_fx.SHORT[k], 'F1', 6.5)
+        p.bar(X0, y - 1, 5, CFREE, Slot(5, K_BAR, R(0, b), 21 + r, M_FPS))
+        p.slot(W - 40, y - 1, Slot(6, K_FPS, R(0, b)), 6.5, CFREE)
+        p.bar(X0, y - 7, 5, CSYNC, Slot(5, K_BAR, R(0, c), 21 + r, M_FPS))
+        p.slot(W - 40, y - 7, Slot(6, K_FPS, R(0, c)), 6.5, (0.3, 0.4, 0.6))
+        y -= 15
+    y -= 4
+    t = ['Wire: BlitBench 2\'s smudge lines with brushes 1-3 pixels wide, plane trails, palette fades; the knot, rings and spiked ball',
+         'turned live by the 68000. Fire: 16 levels as 4 bitmaps, averaged by full adders (XOR, AND, OR over the whole fire);',
+         'fuelled at the bottom or by a wireframe cube (and in blue: water). Stencil: complex stencil mapping - each face of a',
+         'cube, torus or frustum shows the last frame at half size, mapped onto it a row at a time (filled, see-through, halftone,',
+         'inside out, rails, XOR, NOT source). CPU: 68000 code written for each - the lines a pixel a row (the brush looked up,',
+         'all planes in one pass), the fire\'s adders in registers in one pass, each face row\'s planes shifted through a register,',
+         'movem clears: the same pixels as the blitter\'s (checked frame by frame), so the comparison is the time.']
+    if r: t += ['Rasters: Timer B sets colours 1-15 every 2 lines, only over the rows the effect\'s object can reach. Blitter versions: fired a line early, the blitter halted (BUSY',
+                'cleared, put back after), a wait on Timer B\'s own count for the line end - steady, at a cost. CPU versions: nothing',
+                'else holds the bus, so fired at the line end, the colours written at once. blt ras / CPU ras: the free rate with the',
+                'rasters over without - what they cost each (1.00: nothing).']
+    t += ['Between configurations FXLAB\'s tile rotation with a Bayer dissolve wipes the screen (with a blitter): not timed.']
+    for l in t: p.text(40, y, l, 'F1', 7, (0.25, 0.25, 0.3)); y -= 8.5
+    assert y > 30, y
+    return p
+
+def page_fxm(pg, full=False):
+    p = Page()
+    if full:                                                # (the full report: page 11 has the method; this, the conclusions)
+        header(p, 'benchmark report: conclusions', 'what the figures show', pg)
+        y = H - 82
+        return _concl(p, y)
+    header(p, 'benchmark report: method', 'how the figures were taken', pg)
+    y = H - 92
+    p.text(40, y, 'Run on:', 'F2', 8.5); p.slot(80, y, Slot(22, K_TEXT, T_EMU), 8.5, right=False)
+    p.text(230, y, '(an emulator says so through NatFeats; "hardware" means none answered)', 'F1', 8, GREY); y -= 18
+    for l in ['Every figure comes from BLTBNCH2.PRG itself, timed on the machine by TOS\'s 200 Hz system timer (_hz_200). Each of the',
+              '%d configurations (18 effects x blitter / CPU x without / with the rasters) is run twice - synced to the VBL, then' % NC,
+              'free-running: each effect started from its first frame, 4 frames to settle, then 1000 ticks (5 s) measured.',
+              'Sync waits for the VBL after each frame (at most 50 fps); free starts the next frame at once, so it measures the work.',
+              'A frame more or less in 5 s moves a figure by 1/250; at low rates that step is coarser (at 5 fps, 1 frame in 25).',
+              'The page before each configuration and the transition between them are not timed. The blitter never runs in HOG',
+              'mode here (each blit restarted at every bus turn), so Timer B gets in; the CPU versions run on an ST without a blitter.',
+              'A ratio is the first figure\'s free-running rate over the second\'s: above 1.00 the first is faster.',
+              'This report measures only FXLAB\'s effects (built with FXONLY=1); the full report (lines, fills, 3D, images,',
+              'shading and these effects) is the same program built without it.']:
+        p.text(40, y, l, 'F1', 8.5, (0.2, 0.2, 0.26)); y -= 11.5
+    return _concl(p, y - 10)
+
+def _concl(p, y):
+    p.text(40, y, 'Conclusions', 'F2', 11); y -= 16
+    for l in ['Rasters cost the blitter more than the CPU on the ST (the effects with rasters: blt ras against CPU ras). To keep the colours in the',
+              'border while the blitter runs, Timer B must halt it and wait for the line end, every 2 lines; the CPU versions only',
+              'take the interrupt. The Amiga\'s copper changes the colours from its own list by DMA - no interrupt, no blitter halted,',
+              'no wait: a few bus cycles taken from the blitter, so rasters there cost almost nothing.',
+              '',
+              'How many tests each machine wins is only part of the story. A program uses its machine\'s fastest method for each',
+              'job - the Amiga would never use a slower method where its blitter fill or line draw is faster, nor the STE - so',
+              'the real measure is the fastest Amiga method against the fastest STE method, test by test (compare.py: best',
+              'against best).']:
+        p.text(40, y, l, 'F1', 8.5, (0.2, 0.2, 0.26)); y -= 11.5
+    assert y > 40, y
+    return p
+
 def page4():
     p = Page()
-    header(p, 'benchmark report: method and summary', 'how the figures were taken, what they show, and how far to trust them', 9)
+    header(p, 'benchmark report: method and summary', 'how the figures were taken, what they show, and how far to trust them', 11)
     y = H - 92
     def para(lines, y, size=8.5, c=(0.2, 0.2, 0.26)):
         for t in lines: p.text(40, y, t, 'F1', size, c); y -= 11.5
@@ -471,14 +572,14 @@ def page4():
     p.text(40, y, 'Run on:', 'F2', 8.5); p.slot(80, y, Slot(22, K_TEXT, T_EMU), 8.5, right=False)
     p.text(230, y, '(an emulator says so through NatFeats; "hardware" means none answered)', 'F1', 8, GREY); y -= 15
     y = para([
-        'Every figure comes from LINES.PRG itself, timed on the machine by TOS\'s 200 Hz system timer (_hz_200). Each of the',
+        'Every figure comes from BLTBNCH2.PRG itself, timed on the machine by TOS\'s 200 Hz system timer (_hz_200). Each of the',
         '%d configurations (method x lines, fill x edges, view) is run twice - synced to the VBL, then free-running - in a fixed order:' % NC,
         'the motion and the 3D frames restarted from the same point each time, so every method draws exactly the same lines and',
         'polygons; 4 frames to settle, then 1000 ticks (5 s) measured. Frames, pixels and polygons are counted over those ticks.',
         'Pixels: each line counts max(|dx|, |dy|) + 1, the lines erased (redrawn in colour 0) as well as those drawn, since both are',
         'the work. Plane-pixels = 4 x pixels: every pixel is written to all 4 bitplanes - the unit of a 1-plane line drawer.',
         'Sync waits for the VBL after each frame (at most 50 fps); free starts the next frame at once, so it measures the drawing.',
-        'The status text is not drawn while measuring: only the drawing is timed (as AMILINES on the Amiga, for the comparison).',
+        'The status text is not drawn while measuring: only the drawing is timed (as BlitBench 2 on the Amiga, for the comparison).',
         'The VBL and timer interrupts run throughout, as in any program. A frame more or less in 5 s moves a figure by 1/250',
         '(about 0.4%); at low frame rates that step is coarser (at 5 fps, 1 frame in 7). The blitter runs in HOG mode for line',
         'blocks (at most 32 rows), so the CPU waits on it there; Hatari models the blitter\'s bus timing, a real STE confirms it.'], y)
@@ -524,8 +625,81 @@ def page4():
         'fills\' own. Plane-pixels make the line rates comparable with 1-plane drawers such as the Amiga blitter\'s line mode.'], y)
     return p
 
+# ---------------------------------------------------------------- CUBEBOB (FXLAB/cubebob, run first): its counts
+import cubebob
+def _cb_machine(p, y):
+    p.text(40, y, 'Machine', 'F2', 9); p.slot(85, y, Slot(9, K_TEXT, T_MACH), 9, right=False)
+    p.text(160, y, 'TOS', 'F2', 9); p.slot(183, y, Slot(4, K_TEXT, T_TOS), 9, right=False)
+    p.text(225, y, 'Blitter', 'F2', 9); p.slot(260, y, Slot(3, K_TEXT, T_BLT), 9, right=False)
+    p.text(300, y, 'Run', 'F2', 9); p.slot(322, y, Slot(10, K_TEXT, T_DATE), 9, right=False)
+    p.slot(385, y, Slot(5, K_TEXT, T_TIME), 9, right=False)
+    p.text(425, y, 'On', 'F2', 9); p.slot(442, y, Slot(22, K_TEXT, T_EMU), 8, right=False)
+    return y - 20
+
+def _cb_name(fx, k):
+    return (cubebob.SMALL[fx] + ', 64 x 70 masked') if k == 'sm' else '%s: %s' % ({24: 'Cube', 30: 'Frustum', 29: 'Torus'}[fx], cubebob.PASS[k].split(' (')[0])
+
+def page_cubebob(pg, rate=True):
+    """CUBEBOB, every screen, a stage each (1 .. 10 VBLs): its bobs a second (rate), or the bobs on screen (the counts)"""
+    C = cubebob.data(); N = C.NST
+    p = Page()
+    if rate:
+        header(p, 'benchmark report: CUBEBOB', 'bobs drawn a second, timed over 2 s at each stage: a frame in 1 .. %d VBLs' % N, pg)
+        y = _cb_machine(p, H - 92)
+        intro = ['The first tests run. Each screen adds a bob every frame while a frame takes at most 1 VBL (50 Hz), then holds that',
+                 'count for 100 VBLs (2 s), counting the frames drawn; then on to 2 VBLs, 3 ... up to %d (5 Hz). The figures: bobs drawn a' % N,
+                 'second in each 2 s window (bobs on screen x frames / VBLs x 50) - the more, the faster. Only the drawing is measured.']
+    else:
+        header(p, 'benchmark report: CUBEBOB counts', 'the bobs on screen at each stage: a frame in 1 .. %d VBLs' % N, pg)
+        y = H - 92
+        intro = ['The whole bobs on screen as each stage was held (its timed window): the rates on page 1 come from these and the',
+                 'frames each window counted. Every frame and path is precalculated; the A500 draws the same frames (BLTBNCHC).']
+    for t in intro: p.text(40, y, t, 'F1', 8.5, (0.2, 0.2, 0.26)); y -= 11.5
+    y -= 22
+    x0 = 232; dx = 30
+    p.rect(34, y - 4, W - 68, 26, (0.86, 0.89, 0.95))
+    p.text(40, y + 8, 'Screen', 'F2', 8.5)
+    p.text(x0 - 20, y + 8, ('Bobs a second' if rate else 'Bobs on screen') + ' while a frame takes this many VBLs (Hz)', 'F2', 8.5)
+    for m in range(N):
+        p.text(x0 + dx * m + 4, y - 2, '%d' % (m + 1), 'F2', 8); p.text(x0 + dx * m + 12, y - 2, '(%s)' % C.HZ[m], 'F1', 6, GREY)
+    y -= 15
+    for i, (fx, k) in enumerate(C.SCREENS):
+        if i % 2: p.rect(34, y - 3, W - 68, 11.5, LIGHT)
+        if i == 4: p.line(34, y + 9, W - 34, y + 9, GREY, 0.6)
+        p.text(40, y, _cb_name(fx, k), 'F1', 8)
+        for m in range(N):
+            p.slot(x0 + dx * m + 24, y, Slot(7, K_CBR, N * i + m) if rate else Slot(3, K_CNT, N * i + m), 7 if rate else 8)
+        y -= 11.5
+    y -= 8
+    for t in ['Spans: each row as runs of solid words, the ends cut by the endmasks - no mask read, no screen read inside a run.',
+              'Masked: the classic cookie-cut (mask and 4 planes read, the screen read and written, every word) - the same frames.',
+              'Ghost: ORed through a halftone. Wobble: rows shifted by a sine. XOR: glass. Reflection: upside down below, halftoned.',
+              'Iris: clipped to a moving circle. Shimmer: a moving halftone. Sheen, relight: STE smudge mode (A500: its extra channels).',
+              "-: not run (no blitter, or skipped). The A500's figures: BLTBNCHC.TXT; compare.py sets them side by side."]:
+        p.text(40, y, t, 'F1', 7.5, (0.2, 0.2, 0.26)); y -= 10
+    assert y > 36, y
+    return p
+
+def page_cubebob_bars(pg):
+    """CUBEBOB as bars: every screen's bobs a second at 1 VBL (light) and at 10 VBLs (dark), one scale"""
+    C = cubebob.data(); N = C.NST
+    p = Page()
+    header(p, 'benchmark report: CUBEBOB charts', 'bobs drawn a second: a frame in 1 VBL (light) and in %d VBLs (dark), all screens on one scale' % N, pg)
+    y = H - 92
+    X0 = 210
+    for i, (fx, k) in enumerate(C.SCREENS):
+        if i == 4: y -= 6
+        p.text(40, y, _cb_name(fx, k), 'F1', 7.5)
+        p.bar(X0, y + 3, 5, CSYNC, Slot(5, K_BAR, N * i, 23, K_CBR))
+        p.bar(X0, y - 2, 5, CFREE, Slot(5, K_BAR, N * i + N - 1, 23, K_CBR))
+        p.slot(W - 34, y - 2, Slot(7, K_CBR, N * i + N - 1), 7.5, CFREE)
+        y -= 19.5
+    assert y > 36, y
+    return p
+
 def build():
-    pages = [page_tuned()] if SUBSET else [page1(), page2(), page3(), page_big(), page_live(), page_pattern(), page_fill(), page_shade(), page4()]
+    PAGEN[0] = 0
+    pages = [page_tuned()] if SUBSET else [page_fx(0, 1), page_fx(1, 2), page_fxm(3)] if FXONLY else [page_cubebob(1), page_cubebob_bars(2), page_cubebob(3, rate=False), page1(), page2(), page3(), page_big(), page_live(), page_pattern(), page_fill(), page_shade(), page_fx(0, 10), page_fx(1, 11), page4(), page_fxm(13, full=True)]
     N = len(pages)
     out = bytearray(); slots = []; offs = {}
     def emit(t): out.extend(t.encode('latin-1') if isinstance(t, str) else t)
@@ -580,7 +754,12 @@ bench_start:
 	move.w	#%d*4-1,d0
 .c:	clr.l	(a0)+
 	dbra	d0,.c
-	bsr	bench_set
+	tst.b	hasblt			; CUBEBOB first (its .PK files beside the program; a blitter needed)
+	beq.s	.nb
+	jsr	fx_leave			; (no FXLAB rasters meanwhile)
+	jsr	cb_start
+	bsr	clear_both
+.nb:	bsr	bench_set
 .r:	rts
 
 ;;; the configuration bcfg: set it up (skipped without a blitter if it needs one)
@@ -600,6 +779,8 @@ bench_set:
 	bne.s	.ok
 	tst.w	d2
 	bne.s	.skip
+	cmp.w	#6,d1				; (FXLAB's effects: the CPU's versions run)
+	beq.s	.ok
 	btst	#0,d4
 	bne.s	.skip
 	move.w	d4,d6
@@ -636,6 +817,8 @@ bench_set:
 	bsr	step_motion
 	move.w	(sp)+,d7
 	dbra	d7,.fill
+	jsr	fx_transit			; FXLAB's tile rotation (untimed; with a blitter)
+	jsr	fx_leave			; (the effect set up again after the page)
 	bsr	blt_init
 	bsr	clear_both
 	move.w	#BWARM,bwarm
@@ -694,7 +877,7 @@ bench_done:
 	bsr	write_report
 	move.w	d0,bmsg				; (0: written, else the GEMDOS error)
 	move.w	#$a0fe,d7			; HOOK: the report written (run.sh report quits Hatari here)
-	move.w	#1,quit				; and LINES ends
+	move.w	#1,quit				; and BlitBench 2 ends
 	move.w	#150,bmsgt
 bench_stop:
 	clr.w	bench
@@ -705,6 +888,7 @@ bench_stop:
 	move.w	bsave+8,nosync
 	clr.w	big
 	clr.w	live
+	jsr	fx_leave
 	bsr	blt_init
 	bra	clear_both
 
@@ -741,7 +925,7 @@ bench_show:
 	bra	draw_row
 .r:	rts
 
-;;; ---- the report: the template's slots filled, LINES.PDF written. d0 = 0, or the GEMDOS error
+;;; ---- the report: the template's slots filled, BLTBNCH2.PDF written. d0 = 0, or the GEMDOS error
 write_report:
 	lea	gmax,a0				; the bar groups' longest
 	moveq	#23,d0
@@ -779,6 +963,11 @@ write_report:
 	bsr	slot_value			; a number: FPS and ratios with 2 decimals
 	moveq	#0,d2
 	move.b	5(a5),d1
+	cmp.b	#10,d1				; (CUBEBOB's bobs a second: 1 decimal)
+	bne.s	.f9
+	moveq	#1,d2
+	bra.s	.f0
+.f9:
 	cmp.b	#%d,d1
 	beq.s	.f2
 	cmp.b	#%d,d1
@@ -832,6 +1021,30 @@ slot_value:
 	moveq	#0,d3
 	move.b	5(a5),d0
 	move.w	6(a5),d1			; a
+	cmp.b	#10,d0				; CUBEBOB's bobs a second (x 10): count x frames x 500 / VBLs
+	bne.s	.n10
+.cbr:	add.w	d1,d1
+	lea	cb_results,a1
+	moveq	#0,d0
+	move.w	0(a1,d1.w),d0
+	beq	.none
+	lea	cb_rframes,a1
+	mulu	0(a1,d1.w),d0
+	lea	cb_rvbls,a1
+	move.w	0(a1,d1.w),d1
+	beq	.none
+	mulu	#500,d0
+	bra	div32
+.n10:
+	cmp.b	#9,d0				; a CUBEBOB count
+	bne.s	.n9
+.cnt:	add.w	d1,d1
+	lea	cb_results,a1
+	moveq	#0,d0
+	move.w	0(a1,d1.w),d0
+	beq	.none
+	rts
+.n9:
 	cmp.b	#%d,d0				; a constant (thousands)
 	bne.s	.n8
 	moveq	#0,d0
@@ -841,6 +1054,10 @@ slot_value:
 .n8:	cmp.b	#%d,d0				; a bar: the metric in c
 	bne.s	.n6
 	move.b	11(a5),d0
+	cmp.b	#9,d0				; (a CUBEBOB count's bar)
+	beq.s	.cnt
+	cmp.b	#10,d0				; (a CUBEBOB rate's bar)
+	beq	.cbr
 .n6:	cmp.b	#%d,d0				; a ratio: FPS(a) * 100 / FPS(b)
 	bne.s	.n5
 	move.w	8(a5),d1
@@ -1131,10 +1348,10 @@ def report_data(a, words, bytes_):
     for off, s in slots:
         a('\tdc.l\t%d\n\tdc.b\t%d,%d\n\tdc.w\t%d,%d\n\tdc.b\t0,%d' % (off, s.width, s.kind, s.a, s.b, s.c))
     a("btxt:\tdc.b\t'%s'" % PROG)
-    a("btxt_ok:\tdc.b\t'%s'" % 'REPORT WRITTEN: LINES.PDF'.ljust(40))
-    a("btxt_err:\tdc.b\t'%s'" % 'REPORT: LINES.PDF COULD NOT BE WRITTEN'.ljust(40))
-    a("rep_name:\tdc.b\t'LINES.PDF',0")
-    a("autor_name:\tdc.b\t'LINESR.INF',0")
+    a("btxt_ok:\tdc.b\t'%s'" % 'REPORT WRITTEN: BLTBNCH2.PDF'.ljust(40))
+    a("btxt_err:\tdc.b\t'%s'" % 'REPORT: BLTBNCH2.PDF COULD NOT BE WRITTEN'.ljust(40))
+    a("rep_name:\tdc.b\t'BLTBNCH2.PDF',0")
+    a("autor_name:\tdc.b\t'BLTBNCHR.INF',0")
     a("nf_nm:\tdc.b\t'NF_NAME',0")
     a("emu_hw:\tdc.b\t'hardware (no NatFeats)',0")
     a("mach_st:\tdc.b\t'ST       '\nmach_ste:\tdc.b\t'STE      '\nmach_mste:\tdc.b\t'Mega STE '\nmach_tt:\tdc.b\t'TT       '\nmach_f030:\tdc.b\t'Falcon   '")

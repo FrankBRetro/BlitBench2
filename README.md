@@ -1,10 +1,12 @@
-# LINES - an Atari ST / STE line intro and benchmark
+# BlitBench 2 - an Atari ST / STE line intro and benchmark
+
+(Its files are 8.3 for TOS: `BLTBNCH2.PRG`, the report `BLTBNCH2.PDF`; the Amiga version, in `amiga/`, is `BLTBNCH2`. It was called LINES.)
 
 Lines of every colour, light (newest) to dark (oldest), sweeping in 8 changing Lissajous patterns while the
 hue turns. Every frame each line is erased (redrawn in colour 0) and drawn again, so the frame rate measures
 the line drawing: twice the line count, per frame.
 
-Run `LINES.PRG` in low resolution (colour monitor), or `./run.sh` to start it in Hatari (see the top of the
+Run `BLTBNCH2.PRG` in low resolution (colour monitor), or `./run.sh` to start it in Hatari (see the top of the
 script for the machine options: STE, Mega ST, plain ST). Keys:
 
 | Key | |
@@ -15,7 +17,7 @@ script for the machine options: STE, Mega ST, plain ST). Keys:
 | `B` | CPU -> blitter -> smudge, for the lines and the cube's outlines (no blitter: `CPU*`, the key does nothing) |
 | `C` | the lines -> the cube -> the torus -> the road -> the full-screen fill -> flip / zoom / rotate / shrink |
 | `V` | frame sync on / off (off: each frame shown as soon as it is drawn: it tears, but shows the raw speed) |
-| `R` | the benchmark report: every view in every method, synced and free-running, about 30 minutes, then `LINES.PDF` (Esc stops it) |
+| `R` | the benchmark report: every view in every method, synced and free-running, about 30 minutes, then `BLTBNCH2.PDF` (Esc stops it) |
 | `L` | live: the cube, torus and road worked out by the 68000 every frame (no precalculated frames), or precalculated |
 | `Z` | the cube and the torus big (near full screen: the cube as tall as the 176 rows allow, the torus near the full width) or normal |
 | `F` | the cube's / torus's / road's fill: span CPU -> span blitter -> XOR CPU -> XOR blitter (the cube: -> stencil CPU -> stencil blitter) -> pattern CPU -> pattern blitter; the full-screen fill: span, pattern, block, block pattern; flip / zoom / rotate / shrink: each by the CPU and by smudge (no blitter: the CPU ones) |
@@ -136,7 +138,7 @@ word, the halftone RAM the table:
   column; the halftone RAM holds the 16 patterns of a 4 x 4 ordered (Bayer) dither for a row phase: the whole lit area
   is 16 blits, 4 planes for each of the 4 row phases (the halftone RAM reloaded for each phase). The CPU: each word's level, its pattern, written to the 4 planes. The
   same trick shades any span-filled polygon: a level for each word (by distance, or by depth), one blit a plane.
-The Amiga has no table lookup in its blitter: AMILINES runs the same five by its CPU, the rotation also by its blitter
+The Amiga has no table lookup in its blitter: BlitBench 2 runs the same five by its CPU, the rotation also by its blitter
 (the Hardware Reference Manual's RotateBits: line mode, a source word as the line's texture), and the zoom and shrink
 by its blitter too (two copies of the source, A masked and B shifted, a constant mask in C).
 
@@ -151,13 +153,13 @@ outline. Eight looks, each by the CPU (even fill) and the blitter (odd):
 - **by row** (a level a row, Gouraud down the face): the row's plane words in the halftone lines, a pattern span;
 - **word x row**: by word, AND a light from above in the 3 end masks.
 `./run.sh show` plays them all: a page of text for 2.5 seconds, then the test for 5 (the report shows the same page,
-untimed, before each). The A500 (AMILINES) runs every look by its CPU, and the by-row ones by its blitter too (the
+untimed, before each). The A500 (BlitBench 2) runs every look by its CPU, and the by-row ones by its blitter too (the
 row's words through BLTBDAT, B's DMA off: a blit a plane a row).
 
 ## The Falcon
-`./run.sh falcon` (or `./run.sh report falcon`) runs LINES on a Falcon030 in Hatari (Falcon TOS 4.0x: `TOS=`); on a
-real Falcon run LINES.PRG from the desktop. It uses ST low resolution through VIDEL and the same blitter registers;
-the report names the machine from the `_MCH` cookie, and LINES puts the Falcon's own video mode back when it quits
+`./run.sh falcon` (or `./run.sh report falcon`) runs BlitBench 2 on a Falcon030 in Hatari (Falcon TOS 4.0x: `TOS=`); on a
+real Falcon run BLTBNCH2.PRG from the desktop. It uses ST low resolution through VIDEL and the same blitter registers;
+the report names the machine from the `_MCH` cookie, and BlitBench 2 puts the Falcon's own video mode back when it quits
 (`VsetMode`). VIDEL takes bus cycles while it fetches the picture (in bursts, not the ST shifter's fixed slots), so the
 Falcon's blitter speed depends on the screen mode; ST low is a light one. Not yet tested on a Falcon.
 
@@ -175,30 +177,62 @@ byte - `t_live.py`, `t_live_road.py`):
   inside a plane is passed as it is), projected (2 divs a corner), duplicate corners and flat polygons dropped, and
   sorted (the ground first, then far to near). About 300,000 instructions a frame - a few frames a second.
 
-The program now needs about 860 KB and its second screen (the first is TOS's own, at the top of memory) (the precalculated cube, torus and road frames are 32, 96 and 145 KB, the
+The program now needs about 1.5 MB with FXLAB's effects (it needed about 860 KB before them) and its second screen (the first is TOS's own, at the top of memory) (the precalculated cube, torus and road frames are 32, 96 and 145 KB, the
 big cube and torus 32 and 96, the live road's world and track about 25, the shaded fills' tables and levels about 40): a 2 MB machine
-(`run.sh` gives Hatari's STE / ST / Mega ST 2 MB, the Falcon 4).
+(`run.sh` gives Hatari's STE / ST / Mega ST 4 MB, the Falcon 4).
+
+## FXLAB's effects (scene 6, `C` once more; `F` steps through them)
+FXLAB's screens as benchmark views (`gen_fx.py`, the effects' code FXLAB's own, from `../FXLAB`), in FXLAB's palettes,
+each without and then with the rasters (Timer B setting colours 1-15 every 2 lines): the smudge wireframes (depth
+colours, plane trails, palette fades; the torus knot, the rings, the spiked ball), the blitter fire (fuelled at the
+bottom, by a wireframe cube, and the blue water), and the halls of mirrors - in the report, complex stencil mapping:
+each face of a cube, torus or frustum showing the last frame at half size, mapped onto the face a row at a time by the
+blitter (filled, see-through, halftone, inside out, three rails, XOR, NOT source).
+
+Each effect also has a CPU version: the effects' code again with the blits replaced by 68000 code written for each
+job (`gen_cpufx.py`): the smudge lines a pixel a row (the brush's halftone looked up by the CPU, every plane in one
+pass), the fire's full adders and borrow chain in registers in one pass over all 4 bit planes (instead of 51 blits),
+each mirror face row's planes shifted through a 32-bit register in one pass, and movem clears. They draw exactly the
+same pixels as the blitter versions (checked frame by frame: `emu/chk_cpu.py`), so the comparison is the time alone,
+and they run on an ST without a blitter (the blitter's versions are skipped there). Anything not covered falls back
+to a software blitter (`gen_sblit.py`: the same register sets in RAM, a 68000 routine for each HOP / OP / smudge /
+direction); none of the 18 effects needs it now.
+
+The rasters are steady: for the blitter's versions Timer B fires a line early, the handler halts the blitter
+(BUSY cleared, put back before the end - the blitter manual allows it, as Blood Money's panel split does), loads the
+16 colours into registers, waits on Timer B's own count for the next line end and writes them there - in the
+border, whatever the blitter's bus turn delayed the interrupt by. That wait costs nearly half of each 2 lines, so
+the CPU's versions (nothing else holding the bus: only the CPU's instruction lengths delay the interrupt) have
+Timer B fire at the line end itself and write the colours at once. Either way Timer B only runs over the rows the effect's object can reach
+(worked out in `gen_fx.py`): above and below it only colour 0 shows, so the palette needn't change there. The effects' blits never run in HOG mode (each
+restarted at every bus turn), so Timer B always gets in. In the report, FXLAB's tile rotation with a Bayer dissolve
+wipes the screen between configurations (with a blitter); it is not timed.
+
+The report measures every test (211 configurations, 12 pages: the effects on pages 9 and 10, the conclusions on 12).
+Built with `FXONLY=1` (`FXONLY=1 ./run.sh build`) it measures only these effects: 72 configurations, 3 pages. The Amiga versions are next: the Amiga's blitter for the stencil parts.
 
 ## The report (`R`)
 Before each configuration of the synced pass a page of text says what it draws and how (`gen_pages.py`), 2.5 seconds,
-untimed (the motion waits): about 6 minutes longer.
+untimed (the motion waits): about 7 minutes longer; with a blitter, FXLAB's tile rotation before each configuration
+(untimed) adds about another 5.
 Every configuration - the lines (CPU / blitter / smudge at 40, 160, 255), the cube (8 fills x 3 edge methods), the big cube (6 fills x 3) and big torus (6 fills), the
-torus and the road (6 fills: span, XOR, pattern - CPU and blitter), and live (the cube 6 fills, the torus, big cube, big torus and road 4 each) - is run twice, synced to the VBL and free-running: 4 frames to settle, then about 5 s
+torus and the road (6 fills: span, XOR, pattern - CPU and blitter), live (the cube 6 fills, the torus, big cube, big torus and road 4 each), the shaded fills and FXLAB's 18 effects
+without and with the rasters - is run twice, synced to the VBL and free-running: 4 frames to settle, then about 5 s
 measured on the 200 Hz timer (frames, pixels, polygons). Each configuration starts from the same frame of its motion,
-so every method draws exactly the same lines and polygons. Then `LINES.PDF` (7 pages, A4) is written next to the
+so every method draws exactly the same lines and polygons. Then `BLTBNCH2.PDF` (10 pages, A4) is written next to the
 program: the machine (the `_MCH` cookie), TOS, the blitter, the date; tables of FPS synced / free, free / sync,
 pixels and plane-pixels a second, the speed-ups (blitter vs CPU, smudge vs blitter, XOR vs span...), a plane-pixel
 chart against the Amiga blitter's line mode, and charts of the 3D views. The PDF is a template built by
 `gen_report.py` with a fixed-width slot for every number, so the ST only fills in the numbers and writes it (GEMDOS).
 
-The fourth page is the method (how the figures are taken, the methods, the error bounds), a summary of the main
+The last page is the method (how the figures are taken, the methods, the error bounds), a summary of the main
 figures and ratios, and how to read them. The run is identified: an emulator with NatFeats answers with its name
 (`run.sh` starts Hatari with `--natfeats yes`); on hardware the NatFeats probe is an illegal instruction, caught, and
-the report says `hardware (no NatFeats)`. When the report is written LINES ends. `./run.sh report` (or `report megast`
-/ `report st`) writes `LINESR.INF`, so LINES starts the report straight away, and quits Hatari when it is written.
+the report says `hardware (no NatFeats)`. When the report is written BlitBench 2 ends. `./run.sh report` (or `report megast`
+/ `report st`) writes `BLTBNCHR.INF`, so BlitBench 2 starts the report straight away, and quits Hatari when it is written.
 
 ## Debugging in Hatari
-`./run.sh debug` runs `LINEST.PRG` (the same program built with `AUTOTEST equ 1`) under Hatari's debugger with no
+`./run.sh debug` runs `BLTBNCHT.PRG` (the same program built with `AUTOTEST equ 1`) under Hatari's debugger with no
 keys needed: it steps through CPU / blitter / smudge at 40, 160 and 255 lines, then the cube's four fills with the three line
 methods, then the torus's and the road's four fills, 100 frames each, with a screenshot of each step in `dbg/shotN.png`. A CPU exception (bus / address error, illegal instruction...) or a hang stops it with
 the last 120 instructions, the registers and the stack in `dbg/console.txt` and the screen in `dbg/crash.png`.
@@ -214,8 +248,8 @@ A small 68000 + ST model in Python (`emu/m68k.py`: the CPU subset the program us
   history as listing lines.
 
 ## Building
-`python3 gen.py` writes `lines.s` and `linest.s` (the test build) (the 64 CPU routines, the pattern tables, the palettes); `rmac -p -o LINES.PRG
-lines.s` (`rmac -px -o LINEST.PRG linest.s`: with symbols for Hatari). `python3 model.py` checks the blitter method against Bresenham with a model of the blitter (skew,
+`python3 gen.py` writes `lines.s` and `linest.s` (the test build) (the 64 CPU routines, the pattern tables, the palettes); `rmac -p -o BLTBNCH2.PRG
+lines.s` (`rmac -px -o BLTBNCHT.PRG linest.s`: with symbols for Hatari). `python3 model.py` checks the blitter method against Bresenham with a model of the blitter (skew,
 FXSR, end masks, smudge as Hatari's blitter.c does it: the index is the skewed source's low 4 bits, and HOP 1 with
 SMUDGE still reads the source): connected lines, the same pixel count, erasing leaves nothing, and the smudge
 lines identical to the blitter mode's.

@@ -1,4 +1,4 @@
-# run the report in the emulator: press R (Bconin), let it run, keep LINES.PDF
+# run the report in the emulator: press R (Bconin), let it run, keep BLTBNCH2.PDF
 import sys, os, time; sys.path.insert(0, '.'); sys.path.insert(0, '..')
 from m68k import Machine, BusError, AddrError, CPUException, Exit
 from syms import prg_syms

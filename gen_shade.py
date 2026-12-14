@@ -1375,7 +1375,7 @@ levl:	ds.w	200
 levr:	ds.w	200
 '''
 
-# ---------------------------------------------------------------- the show (LINESS.INF): each shaded fill, a page first
+# ---------------------------------------------------------------- the show (BLTBNCHS.INF): each shaded fill, a page first
 LOOKTXT = [
     ['One plane, a level a word (x).', 'Each corner has a light level; the', 'level is stepped down the edges and',
      'along each row, one level for each', '16 pixels, as a 4x4 ordered dither.'],
@@ -1392,7 +1392,7 @@ LOOKTXT = [
      'blit a plane, its code by the skew.'],
     ['Ramp, a level a row (y).', '8 shades and the dither\'s 16 steps', 'between neighbours: 113 levels down', 'the face, a pattern span a row.', ''],
 ]
-METHTXT = ['By the CPU (the same code on the A500).', 'By the blitter: smudge shading.', 'By the blitter: a halftone pattern a row.']
+METHTXT = ['By the CPU (the same code on the A500).', 'By the blitter: smudge shading.', 'By the blitter: a halftone row pattern.']
 def show_list():
     out = []
     for scene, obj in ((1, 'CUBE'), (2, 'TORUS')):
@@ -1404,7 +1404,7 @@ def show_list():
 SHOW_INTRO, SHOW_RUN = 125, 250                         # VBLs: the page, the test
 
 def show_asm():
-    return r''';;; ---- the show (LINESS.INF next to the program, run.sh show): each shaded fill on the cube and the torus, a
+    return r''';;; ---- the show (BLTBNCHS.INF next to the program, run.sh show): each shaded fill on the cube and the torus, a
 ;;;      page of text for 2.5 seconds first, then the test for 5; round again (the keys still work; Esc quits)
 show_step:
 	move.l	_frclock.w,d0
@@ -1476,7 +1476,7 @@ def show_data(a):
         assert len(lines) == 10
         a('\tdc.w\t%d,%d' % (scene, f))
         for l in lines: a('\tdc.b\t"%s"' % l)
-    a("shows_name:\tdc.b\t'LINESS.INF',0")
+    a("shows_name:\tdc.b\t'BLTBNCHS.INF',0")
     a('\t.even')
 SHOW_BSS = '''showon:	ds.w	1
 showst:	ds.w	1

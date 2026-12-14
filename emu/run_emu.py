@@ -1,4 +1,4 @@
-# Run LINEST.PRG in the m68k.py model: stops at the first fault with the instruction history (as listing lines),
+# Run BLTBNCHT.PRG in the m68k.py model: stops at the first fault with the instruction history (as listing lines),
 # saves the displayed screen at each test step (the 'move.w #$a100,d7' hook) as PNG.
 import sys, re, os, time
 from PIL import Image
