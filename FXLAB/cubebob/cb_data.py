@@ -152,7 +152,7 @@ def work_size(ami=True):
         for f in L.frames(fx):
             ys, xs = np.nonzero(f); h = ys.max() - ys.min() + 1; ww = xs.max() // 16 - xs.min() // 16 + 2
             lm += 8 + 5 * h * ww * 2
-            sp += sum(2 + sum(8 + (10 if ami else 8) * (b // 16 - a // 16 + 2) for a, b in R) for R in L.row_runs(f))
+            sp += 8 + sum(2 + sum((12 if ami else 8) + (10 if ami else 8) * (b // 16 - a // 16 + 2) for a, b in R) for R in L.row_runs(f))
         w = max(w, lm, sp)
     return (w + 255) & ~255
 

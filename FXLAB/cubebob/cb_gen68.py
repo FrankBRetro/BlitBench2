@@ -56,7 +56,7 @@ def code(ami):
         wsm = '\tand.w\t#15,d1\n\tor.w\t#$c000,d1\n\tmove.w\td1,(a1)+\n'
         wlg = '\tmove.w\t#$c000,(a1)+\n'
     s.append(POS[:POS.index('pos_lg:')] % dict(OFFX=offx, ROWB=rowb, WSM=wsm, WLG=wlg, MAXS=K['sm']['maxn']))
-    s.append(GEN % dict(WB=C.KINDIDX.index('wb'), RF=C.KINDIDX.index('rf'), LM=C.KINDIDX.index('lm')))
+    s.append(GEN % dict(WB=C.KINDIDX.index('wb'), RF=C.KINDIDX.index('rf'), LM=C.KINDIDX.index('lm'), SP=C.KINDIDX.index('sp')))
     import cb_lasm as A
     s.append(A.gen(ami) + A.pos_large(ami))
     return ''.join(s)
@@ -340,7 +340,12 @@ gen_screen:
 	move.w	#1,lbounce
 .x2:	cmp.w	#%(LM)d,d0
 	beq.s	.xlm
-	bsr	gen_lsp
+	cmp.w	#%(SP)d,d0
+	bne.s	.xg1
+	bsr	gen_lsp_sp
+	bra.s	.xg2
+.xg1:	bsr	gen_lsp
+.xg2:
 	move.l	ptab,a1
 	bra	pos_lg
 .xlm:	bsr	gen_lm

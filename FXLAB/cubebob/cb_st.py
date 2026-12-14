@@ -25,7 +25,7 @@ def source(bdir):
         ent = G.entry(False) if kind == 'sm' else 14
         tabs.append('\tdc.w\t%d,%d,%d,%d\n\tdc.l\tspal%d,%s' % (C.KINDIDX.index(kind), K[kind]['maxn'],
                     C.NFR['small' if kind == 'sm' else 'large'], K[kind]['maxn'] * ent, i, lab))
-    data.append(A.statics(False) + A.frame_tables(False))
+    data.append(A.statics(False) + A.frame_tables(False) + '\t.even\n' + A.spantab())
     open(os.path.join(bdir, 'font.bin'), 'wb').write(C.font_bytes())
     draws = MASKED % masked_consts('sm') + ''.join(A.st_draw(k) for k in C.LK if k != 'lm') + A.st_lm()
     import cb_intro as I
