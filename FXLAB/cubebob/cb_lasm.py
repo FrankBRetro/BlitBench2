@@ -65,7 +65,8 @@ GEN = r'''
 gen_lsp:
 	lea	frp,a6
 	moveq	#%(NLF)d-1,d5
-.xf:	move.l	a1,(a6)+
+.xf:	bsr	mkboxl				; (the frame's box record, before it)
+	move.l	a1,(a6)+
 	addq.l	#8,a0				; (the box: for the masked bobs)
 	move.w	(a0)+,d0			; the run list
 	move.l	a0,a3
@@ -174,7 +175,8 @@ firstlast:
 ;;;      bytes, the box's offset; the mask, then the 4 planes
 gen_lm:	lea	frp,a6
 	moveq	#%(NLF)d-1,d5
-.xf:	move.l	a1,(a6)+
+.xf:	bsr	mkboxl				; (the frame's box record, before it)
+	move.l	a1,(a6)+
 	move.w	(a0)+,br0			; the box (from the file)
 	move.w	(a0)+,br1
 	move.w	(a0)+,bg0
@@ -438,36 +440,15 @@ draw_%(K)s:
 	lea	BLT,a5
 	move.l	drawscr,a6
 	bsr	cubes
-	moveq	#-1,d0
-	move.w	d0,$28(a5)
-	move.l	d0,$2a(a5)
-	move.w	#$0000,$3a(a5)			; where they were: cleared
-	move.w	#2,$2e(a5)
-	move.w	#%(CY)d,$30(a5)
-	move.w	#%(CX)d,$36(a5)
-	move.w	(a0),d7
-	move.l	a1,a2
-	bra.s	.xce
-.xcl:	move.l	a6,a3
-	add.w	(a2)+,a3
-	move.l	a3,$32(a5)
-	move.w	#140,$38(a5)
-	move.w	#$c000,$3c(a5)
-.xce:	dbra	d7,.xcl
-''' % dict(K=K, CX=40 if clr else 36, CY=160 - 2 * (40 if clr else 36) + 2))
+	bsr	bclear
+''' % dict(K=K))
     if kind == 'rf':
-        s.append('''	move.w	#80,$36(a5)			; the floor's rows: cleared
-	move.w	#2,$30(a5)
-	lea	%d*160(a6),a3
-	move.l	a3,$32(a5)
-	move.w	#%d,$38(a5)
-	move.w	#$c000,$3c(a5)
-	lea	htl+256,a3			; (the reflection's screen door: level 8)
+        s.append('''	lea	htl+256,a3			; (the reflection's screen door: level 8)
 	lea	$ffff8a00.w,a4
 	moveq	#7,d0
 .xht:	move.l	(a3)+,(a4)+
 	dbra	d0,.xht
-''' % (L.FLOOR, 200 - L.FLOOR))
+''')
     if kind == 'sh':
         s.append('''	move.w	t,d0				; the halftone RAM: the shimmer's pattern this frame (4 rows, 4 times)
 	lsl.w	#3,d0
@@ -525,6 +506,7 @@ draw_%(K)s:
 	move.w	d5,cs
 ''')
     else: s.append('\tmove.w\td0,(a1)+\n')
+    s.append('\tmove.l\ta0,(a1)+\t\t\t; (the record: the frame, y)\n\tmove.w\tcy,(a1)+\n')
     s.append('''	movem.l	a1/a2,-(sp)
 	move.w	d7,-(sp)
 	move.w	cy,d0
@@ -718,22 +700,7 @@ draw_lm:
 	lea	BLT,a5
 	move.l	drawscr,a6
 	bsr	cubes
-	moveq	#-1,d0
-	move.w	d0,$28(a5)
-	move.l	d0,$2a(a5)
-	move.w	#$0000,$3a(a5)
-	move.w	#2,$2e(a5)
-	move.w	#90,$30(a5)
-	move.w	#36,$36(a5)
-	move.w	(a0),d7
-	move.l	a1,a2
-	bra.s	.xce
-.xcl:	move.l	a6,a3
-	add.w	(a2)+,a3
-	move.l	a3,$32(a5)
-	move.w	#140,$38(a5)
-	move.w	#$c000,$3c(a5)
-.xce:	dbra	d7,.xcl
+	bsr	bclear
 	move.w	nbob,(a0)
 	move.w	#2,$20(a5)
 	move.w	#2,$22(a5)
@@ -742,6 +709,8 @@ draw_lm:
 	move.l	#$02070000,d6
 ''' + BLK_HEAD + r'''.xbb:	move.w	(a2)+,d0			; the offset
 	move.w	d0,(a1)+
+	move.l	2(a2),(a1)+			; (the record: the frame, y)
+	move.w	8(a2),(a1)+
 	move.w	(a2)+,d5			; the shift
 	or.w	#$c000,d5
 	move.w	d5,d6
@@ -789,10 +758,7 @@ draw_lm:
 
 # ---------------------------------------------------------------- the A500's frame
 def ami_clear(bwd, extra=''):
-    return ('%s\tmove.l\t#$01000000,BLTCON0(a5)\t\t; where they were: cleared, a blit a plane\n\tmove.w\t#%d,BLTDMOD(a5)\n'
-            '\tmove.w\t(a0),d7\n\tmove.l\ta1,a2\n\tbra.s\t.xce\n.xcl:\tmove.l\ta6,a3\n\tadd.w\t(a2)+,a3\n' % (bw(), 40 - 2 * bwd) +
-            ''.join('%s\tmove.l\ta3,BLTDPT(a5)\n\tmove.w\t#%d,BLTSIZE(a5)\n%s' % (bw(), 140 << 6 | bwd, '\tadd.l\t#8000,a3\n' if p < 3 else '')
-                    for p in range(4)) + '.xce:\tdbra\td7,.xcl\n' + extra)
+    return '\tbsr\tbclear\t\t\t\t; where they were: each box cleared\n' + extra
 
 def ami_lm():
     return '''
@@ -807,6 +773,8 @@ draw_lm:
 	move.w	#0,BLTAMOD(a5)
 ''' % bw() + BLK_HEAD + '''.xbb:	move.w	(a2)+,d0			; the offset
 	move.w	d0,(a1)+
+	move.l	2(a2),(a1)+			; (the record: the frame, y)
+	move.w	8(a2),(a1)+
 	move.w	(a2)+,d1			; the shift
 	ror.w	#4,d1
 	move.l	(a2)+,a0			; the frame: its box
@@ -875,9 +843,6 @@ def ami_draw(kind):
     K = kind; s = []
     bwd = 10 if kind == 'wb' else 9
     floor = ''
-    if kind == 'rf':
-        floor = ''.join('%s\tmove.w\t#0,BLTDMOD(a5)\n\tmove.l\t#%d,d0\n\tadd.l\ta6,d0\n\tmove.l\td0,BLTDPT(a5)\n\tmove.w\t#%d,BLTSIZE(a5)\n'
-                        % (bw(), p * 8000 + L.FLOOR * 40, (200 - L.FLOOR) << 6 | 20) for p in range(4))
     s.append('\n;;; ---- large: %s\ndraw_%s:\n\tlea\tCUSTOM,a5\n\tmove.l\tdrawscr,a6\n\tbsr\tcubes\n' % (K, K) + ami_clear(bwd, floor))
     if kind == 'sh':
         s.append('\tmove.w\tt,d0\n\tlsl.w\t#3,d0\n\tlea\tshw,a3\n\tadd.w\td0,a3\n\tmove.l\ta3,shp\n')
@@ -909,6 +874,7 @@ def ami_draw(kind):
     if kind == 'wb':
         s.append('\tmove.w\tcx,d1\n\tand.w\t#15,d1\n\tcmp.w\t#8,d1\n\tbhs.s\t.xc8\n\tsubq.w\t#2,d0\n.xc8:\tmove.w\td0,(a1)+\n\tmove.w\td5,cs\n')
     else: s.append('\tmove.w\td0,(a1)+\n')
+    s.append('\tmove.l\ta0,(a1)+\t\t\t; (the record: the frame, y)\n\tmove.w\tcy,(a1)+\n')
     s.append('\tmovem.l\ta1/a2,-(sp)\n\tmove.w\td7,-(sp)\n\tmove.w\tcy,d0\n\tadd.w\t#139,d0\n\tmove.w\td0,ycon\n')
     if kind == 'gh': s.append('\tmove.w\tclev,d0\n\tlsl.w\t#3,d0\n\tlea\tpatt,a1\n\tadd.w\td0,a1\n\tmove.l\ta1,ghp\n')
     if kind == 'wb': s.append('\tmove.w\tclev,d0\n\tadd.w\td0,d0\n\tlea\twobt,a1\n\tadd.w\td0,a1\n')
@@ -1169,24 +1135,30 @@ def ami_draw(kind):
 # run's first / last pixel (spantab: the end masks, the words, FXSR, the increments, CTRL with the skew); the blitter's
 # registers written through address registers pointing at them, consecutive ones a long at a time, and the run counter
 # stepped in the slot after the blit's start (register-only: the 68000 runs it while the blitter has the bus).
-SPE = 24                                   # (spantab: bytes an entry)
+SPE = 20                                   # (spantab: bytes an entry)
+SPV = 3 * 256 * SPE                        # (a shift's block: the entries for runs of 3+ words, of 1, of 2)
+MAXW = 9                                   # (the widest run: words)
 def spantab():
-    """the STE's table: [shift][first pixel][last pixel] -> ENDMASK1:ENDMASK2, ENDMASK3:DST_XINC, ENDMASK1&3:ENDMASK2,
-    the words' change c, -8c, the destination's change (0 / 8: FXSR), SRC_YINC (4 - 2c - FXSR's 2), CTRL:SKEW"""
+    """the STE's table: [shift][kind of run: 3+ words, 1, 2][first pixel][last pixel] -> in the order the run loop
+    writes them: ENDMASK1:ENDMASK2, ENDMASK3:DST_XINC, SRC_YINC (4 - 2c - FXSR's 2), -8c (DST_YINC's), the destination's
+    change (0 / 8: FXSR), c << 16 (X_COUNT's), CTRL:SKEW. ENDMASK1 already ANDed with ENDMASK3 where the run's words
+    come to 1 (runs of 1 or 2 words, at some shifts): no test in the loop"""
     out = []
     for s in range(16):
-        for a15 in range(16):
-            for b15 in range(16):
-                A, B = a15 + s, b15 + s; c = 0; dst = 0; fx = 0
-                if B >= 16: c += 1; B -= 16
-                if A >= 16: A -= 16; c -= 1; dst = 8; fx = 1
-                em1 = 0xffff >> A; em3 = (0xffff << (15 - B)) & 0xffff
-                syi = 4 - 2 * c - 2 * fx
-                ctrl = 0xc000 | (fx << 7) | s
-                out += [em1, 0xffff, em3, 8, em1 & em3, 0xffff, c & 0xffff, (-8 * c) & 0xffff, dst, syi & 0xffff, ctrl, 0]
-    return 'spantab:\n' + ''.join('\tdc.w\t%s\n' % ','.join('$%04x' % v for v in out[i:i + 12]) for i in range(0, len(out), 12))
+        for v in (0, 1, 2):
+            for a15 in range(16):
+                for b15 in range(16):
+                    A, B = a15 + s, b15 + s; c = 0; dst = 0; fx = 0
+                    if B >= 16: c += 1; B -= 16
+                    if A >= 16: A -= 16; c -= 1; dst = 8; fx = 1
+                    em1 = 0xffff >> A; em3 = (0xffff << (15 - B)) & 0xffff
+                    if v and v + c == 1: em1 &= em3
+                    out += [em1, 0xffff, em3, 8, (4 - 2 * c - 2 * fx) & 0xffff, (-8 * c) & 0xffff, dst, c & 0xffff, 0,
+                            0xc000 | (fx << 7) | s]
+    return 'spantab:\n' + ''.join('\tdc.w\t%s\n' % ','.join('$%04x' % v for v in out[i:i + 10]) for i in range(0, len(out), 10))
 
 def gen_sp(ami):
+    if ami: return gen_sp_ami()
     """building a frame's span rows for sp: the headers (pass 1), [the A500's mask rows (pass 2)], the planes (last)"""
     hdr_st = '''	move.w	d0,d3				; (first pixel, last: within their words)
 	and.w	#15,d3
@@ -1195,17 +1167,23 @@ def gen_sp(ami):
 	and.w	#15,d4
 	add.w	d4,d3
 	mulu	#%d,d3
-	move.w	d3,(a1)+			; the table's entry for shift 0
-	move.w	d6,(a1)+			; n
-	move.w	d2,d3
-	lsl.w	#3,d3
-	move.w	d3,(a1)+			; the first word's offset
+	cmp.w	#3,d6
+	bhs.s	.xh3
+	move.w	d6,d4				; (runs of 1 or 2 words: their own entries)
+	mulu	#256*%d,d4
+	add.w	d4,d3
+.xh3:	move.w	d3,(a1)+			; the table's entry for shift 0
 	move.w	d6,d3
 	lsl.w	#3,d3
 	neg.w	d3
 	add.w	#10,d3
 	move.w	d3,(a1)+			; DST_YINC for c = 0: 10 - 8n
-''' % SPE
+	move.w	d2,d3
+	lsl.w	#3,d3
+	move.w	d3,(a1)+			; the first word's offset
+	move.w	d6,(a1)+
+	move.w	#4,(a1)+			; X_COUNT (n), Y_COUNT (4): for c = 0
+''' % (SPE, SPE)
     hdr_ami = '''	move.w	d2,d3
 	add.w	d3,d3
 	move.w	d3,(a1)+			; the first word's offset
@@ -1271,7 +1249,8 @@ def gen_sp(ami):
 gen_lsp_sp:
 	lea	frp,a6
 	moveq	#%(NLF)d-1,d5
-.xf:	move.l	a1,(a6)+
+.xf:	bsr	mkboxl				; (the frame's box record, before it)
+	move.l	a1,(a6)+
 	addq.l	#8,a0				; (the box: for the masked bobs)
 	move.w	(a0)+,d0			; the run list
 	move.l	a0,a3
@@ -1346,22 +1325,7 @@ draw_sp:
 	lea	BLT,a5
 	move.l	drawscr,a6
 	bsr	cubes
-	moveq	#-1,d0
-	move.w	d0,$28(a5)
-	move.l	d0,$2a(a5)
-	move.w	#$0000,$3a(a5)			; where they were: cleared
-	move.w	#2,$2e(a5)
-	move.w	#90,$30(a5)
-	move.w	#36,$36(a5)
-	move.w	(a0),d7
-	move.l	a1,a2
-	bra.s	.xce
-.xcl:	move.l	a6,a3
-	add.w	(a2)+,a3
-	move.l	a3,$32(a5)
-	move.w	#140,$38(a5)
-	move.w	#$c000,$3c(a5)
-.xce:	dbra	d7,.xcl
+	bsr	bclear
 	move.w	nbob,(a0)
 	move.w	#2,$20(a5)			; (SRC_XINC; DST_XINC 8 comes with ENDMASK3)
 	move.w	#$0203,$3a(a5)
@@ -1371,38 +1335,35 @@ draw_sp:
 	addq.l	#6,a2
 	lea	0(a6,d0.w),a3
 	move.w	d0,(a1)+
+	move.l	a0,(a1)+			; (the record: the frame, y)
+	move.w	-4(a2),(a1)+
 	movem.l	a1/a2/a5/a6,-(sp)
 	move.w	d7,-(sp)
 	move.l	(a0)+,$24(a5)			; the source: the frame's planes, once - each blit leaves it at the next run's
-	mulu	#256*%(SPE)d,d5
+	mulu	#%(SPV)d,d5
 	lea	spantab,a6
 	add.l	d5,a6				; (this shift's entries)
 	lea	$28(a5),a5			; ENDMASK1 (-6: SRC_YINC; 4: ENDMASK3, DST_XINC; 8: DST_YINC)
-	lea	$ffff8a32.w,a1			; DST (4: X_COUNT, 6: Y_COUNT)
-	lea	$ffff8a3c.w,a2			; CTRL
-	moveq	#4,d6				; (Y_COUNT: the 4 planes)
+	lea	$ffff8a32.w,a1			; DST (4: X_COUNT, Y_COUNT; 10: CTRL)
 	move.w	#139,d7
 .xrw:	move.w	(a0)+,d1			; the row's runs (0: none)
 	beq.s	.xem
 .xrn:	move.w	(a0)+,d2			; a run: its entry
-	move.w	(a0)+,d4			; n
-	add.w	12(a6,d2.w),d4			; the words: n + c
+	lea	0(a6,d2.w),a2
+	move.l	(a2)+,(a5)			; ENDMASK1, ENDMASK2
+	move.l	(a2)+,4(a5)			; ENDMASK3, DST_XINC
+	move.w	(a2)+,-6(a5)			; SRC_YINC
+	move.w	(a0)+,d0
+	add.w	(a2)+,d0
+	move.w	d0,8(a5)			; DST_YINC: 10 - 8 (n + c)
 	move.l	a3,a4
 	add.w	(a0)+,a4			; the first word
-	add.w	16(a6,d2.w),a4			; (+8 where its first pixel is in the next word)
-	move.w	(a0)+,d0
-	add.w	14(a6,d2.w),d0
-	move.w	d0,8(a5)			; DST_YINC: 10 - 8 (n + c)
-	move.l	0(a6,d2.w),(a5)			; ENDMASK1, ENDMASK2
-	cmp.w	#1,d4
-	bne.s	.x1
-	move.w	8(a6,d2.w),(a5)			; (one word: both ends)
-.x1:	move.l	4(a6,d2.w),4(a5)		; ENDMASK3, DST_XINC
-	move.w	18(a6,d2.w),-6(a5)		; SRC_YINC
+	add.w	(a2)+,a4			; (+8 where its first pixel is in the next word)
 	move.l	a4,(a1)				; DST
-	move.w	d4,4(a1)			; X_COUNT
-	move.w	d6,6(a1)			; Y_COUNT
-	move.w	20(a6,d2.w),(a2)		; CTRL (BUSY, HOG) and SKEW (FXSR, the shift): go
+	move.l	(a0)+,d4
+	add.l	(a2)+,d4
+	move.l	d4,4(a1)			; X_COUNT (n + c), Y_COUNT (4)
+	move.w	(a2),10(a1)			; CTRL (BUSY, HOG) and SKEW (FXSR, the shift): go
 	subq.w	#1,d1				; (register-only: in the slot after the start, while the blitter has the bus)
 	bne.s	.xrn
 .xem:	lea	160(a3),a3
@@ -1410,7 +1371,98 @@ draw_sp:
 	move.w	(sp)+,d7
 	movem.l	(sp)+,a1/a2/a5/a6
 	dbra	d7,.xbb
-''' % dict(SPE=SPE) + BLK_TAIL + '\tbra\tdigits\n'
+''' % dict(SPV=SPV) + BLK_TAIL + '\tbra\tdigits\n'
+
+def gen_sp_ami():
+    """the A500's sp frames: the runs sorted by their words: a group a width, its modulos and BLTSIZE once, then each
+    run's offset (row x 40 + its first word x 2); the mask rows (A) and the planes (B) back to back in the same order.
+    The order the runs are drawn in doesn't change the picture: each only touches its own pixels"""
+    def scan(tag, body):
+        return ('\tmove.l\t(sp),a3\t\t\t\t; (the run list)\n\tmoveq\t#0,d7\t\t\t\t; (the row)\n'
+                '.r%(T)s:\tmoveq\t#0,d0\n\tmove.b\t(a3)+,d0\n\tmove.w\td0,rcnt\n\tbeq\t.n%(T)s\n'
+                '.q%(T)s:\tmoveq\t#0,d0\n\tmove.b\t(a3)+,d0\t\t\t; the first pixel\n\tmoveq\t#0,d1\n\tmove.b\t(a3)+,d1\t\t\t; the last\n'
+                '\tmove.w\td1,d6\n\tlsr.w\t#4,d6\n\tmove.w\td0,d2\n\tlsr.w\t#4,d2\t\t\t\t; g0\n\tsub.w\td2,d6\n\taddq.w\t#1,d6\t\t\t\t; n\n'
+                '\tcmp.w\td4,d6\n\tbne\t.s%(T)s\n%(BODY)s.s%(T)s:\tsubq.w\t#1,rcnt\n\tbne\t.q%(T)s\n'
+                '.n%(T)s:\taddq.w\t#1,d7\n\tcmp.w\t#140,d7\n\tblo\t.r%(T)s\n') % dict(T=tag, BODY=body)
+    hdr = ('\tmove.w\td7,d3\n\tmulu\t#40,d3\n\tadd.w\td2,d3\n\tadd.w\td2,d3\n\tmove.w\td3,(a1)+\t\t\t; the offset\n'
+           '\taddq.w\t#1,d5\n')
+    mask = ('\tand.w\t#15,d0\n\tand.w\t#15,d1\n\tmoveq\t#-1,d3\n\tlsr.w\td0,d3\t\t\t\t; the first pixel on\n'
+            '\tmoveq\t#15,d0\n\tsub.w\td1,d0\n\tmoveq\t#-1,d1\n\tlsl.w\td0,d1\t\t\t\t; the last\n'
+            '\tcmp.w\t#1,d6\n\tbne.s\t.xm2\n\tand.w\td1,d3\n\tmove.w\td3,(a1)+\n\tbra.s\t.xm3\n'
+            '.xm2:\tmove.w\td3,(a1)+\n\tmove.w\td6,d0\n\tsubq.w\t#3,d0\n\tbmi.s\t.xm4\n'
+            '.xm5:\tmove.w\t#-1,(a1)+\n\tdbra\td0,.xm5\n.xm4:\tmove.w\td1,(a1)+\n.xm3:\tclr.w\t(a1)+\t\t\t\t; (the clean word)\n')
+    planes = ('\tmove.w\td7,d0\n\tlsl.w\t#6,d0\n\tlea\trawbuf,a4\n\tadd.w\td0,a4\n\tadd.w\td2,a4\n\tadd.w\td2,a4\n'
+              '\tmoveq\t#3,d3\n.xp:\tmove.l\ta4,a5\n\tmove.w\td6,d1\n\tsubq.w\t#1,d1\n.xw:\tmove.w\t(a5)+,(a1)+\n\tdbra\td1,.xw\n'
+              '\tclr.w\t(a1)+\t\t\t\t; (the clean word)\n\tlea\t16(a4),a4\n\tdbra\td3,.xp\n')
+    return ('''
+;;; ---- sp (A500): the frames' span rows, precalculated - by width: a group's header and its runs' offsets, the mask rows
+;;;      (A) and the planes (B) back to back in the same order
+gen_lsp_sp:
+	lea	frp,a6
+	moveq	#%(NLF)d-1,d5
+.xf:	bsr	mkboxl				; (the frame's box record, before it)
+	move.l	a1,(a6)+
+	addq.l	#8,a0				; (the box: for the masked bobs)
+	move.w	(a0)+,d0			; the run list
+	move.l	a0,a3
+	add.w	d0,a0
+	move.l	a1,-(sp)
+	lea	rawbuf,a1
+	move.w	#140*32,d0
+	bsr	unpack
+	move.l	(sp)+,a1
+	move.w	d5,-(sp)
+	move.l	a1,-(sp)			; (the frame: its streams' addresses filled in below)
+	move.l	a3,-(sp)
+	addq.l	#8,a1
+	moveq	#1,d4				; pass 1: the groups, width by width
+.xg1:	move.l	a1,a2				; (the group's header: kept if it has runs)
+	lea	14(a1),a1
+	moveq	#0,d5
+''' % dict(NLF=L.NLF) + scan('1', hdr) + '''	tst.w	d5
+	bne.s	.xgh
+	move.l	a2,a1				; (none this width)
+	bra.s	.xgn
+.xgh:	move.w	d5,(a2)+			; the runs
+	move.w	d4,d0
+	addq.w	#1,d0
+	add.w	d0,d0				; (n + 1 words: bytes)
+	move.w	#8000,d1
+	sub.w	d0,d1
+	move.w	d1,(a2)+			; CMOD
+	clr.w	(a2)+				; BMOD
+	move.w	d0,d2
+	neg.w	d2
+	move.w	d2,(a2)+			; AMOD: the mask row again
+	move.w	d1,(a2)+			; DMOD
+	move.w	d4,d1
+	addq.w	#1,d1
+	or.w	#$100,d1
+	move.w	d1,(a2)+			; BLTSIZE: 4 lines of n + 1 words
+	move.w	d0,(a2)+			; (A: on to the next mask row)
+.xgn:	addq.w	#1,d4
+	cmp.w	#%(MW)d,d4
+	blo	.xg1
+	clr.w	(a1)+				; (the end)
+	move.l	4(sp),a4			; pass 2: the mask rows
+	move.l	a1,4(a4)
+	moveq	#1,d4
+.xg2:
+''' % dict(MW=MAXW + 1) + scan('2', mask) + '''	addq.w	#1,d4
+	cmp.w	#%(MW)d,d4
+	blo	.xg2
+	move.l	4(sp),a4			; pass 3: the planes
+	move.l	a1,(a4)
+	moveq	#1,d4
+.xg3:
+''' % dict(MW=MAXW + 1) + scan('3', planes) + '''	addq.w	#1,d4
+	cmp.w	#%(MW)d,d4
+	blo	.xg3
+	addq.l	#8,sp
+	move.w	(sp)+,d5
+	dbra	d5,.xf
+	rts
+''' % dict(MW=MAXW + 1))
 
 def ami_draw_sp():
     return ('''
@@ -1430,6 +1482,8 @@ draw_sp:
 	addq.l	#6,a2
 	lea	0(a6,d0.w),a3
 	move.w	d0,(a1)+
+	move.l	a0,(a1)+			; (the record: the frame, y)
+	move.w	-4(a2),(a1)+
 	movem.l	a1/a2/a5,-(sp)
 	move.w	d7,-(sp)
 	move.w	d5,d0				; BLTCON0 / 1: A and B shifted alike, D = A ? B : C
@@ -1442,31 +1496,301 @@ draw_sp:
 	move.l	(a0)+,BLTBPT(a5)		; B: the frame's planes, once - each blit leaves it at the next run's
 	move.l	(a0)+,a1			; (A: the mask rows)
 	lea	BLTCPT(a5),a5			; (0: CPT, 8: APT, 12: DPT, 16: BLTSIZE, 24: CMOD BMOD, 28: AMOD DMOD; -$46: DMACONR)
-	move.w	#139,d7
-.xrw:	move.w	(a0)+,d1			; the row's runs (0: none)
-	beq.s	.xem
-.xrn:	move.l	a3,a4
-	add.w	(a0)+,a4			; the first word
+.xgr:	move.w	(a0)+,d1			; a group: its runs (0: the end), all n words wide
+	beq.s	.xge
 	move.l	(a0)+,d2			; CMOD, BMOD
 	move.l	(a0)+,d3			; AMOD, DMOD
-	move.w	(a0)+,d0			; BLTSIZE
+	move.w	(a0)+,d6			; BLTSIZE
+	move.w	(a0)+,d7			; (A: on to the next mask row)
+	btst	#6,-$46(a5)
+.xw0:	btst	#6,-$46(a5)
+	bne.s	.xw0
+	move.l	d2,24(a5)			; the modulos: once a group
+	move.l	d3,28(a5)
+	subq.w	#1,d1
+.xrn:	move.l	a3,a4
+	add.w	(a0)+,a4			; a run: its first word
 	btst	#6,-$46(a5)
 .xw:	btst	#6,-$46(a5)			; (the last blit done)
 	bne.s	.xw
-	move.l	d2,24(a5)
-	move.l	d3,28(a5)
 	move.l	a4,(a5)				; C
 	move.l	a1,8(a5)			; A
 	move.l	a4,12(a5)			; D
-	move.w	d0,16(a5)			; go
-	swap	d3				; (while it runs: the next mask row - AMOD is -its bytes)
-	sub.w	d3,a1
-	subq.w	#1,d1
-	bne.s	.xrn
-.xem:	lea	40(a3),a3
-	dbra	d7,.xrw
+	move.w	d6,16(a5)			; go
+	add.w	d7,a1				; (while it runs: the next mask row)
+	dbra	d1,.xrn
+	bra.s	.xgr
+.xge:
 	lea	-BLTCPT(a5),a5
 	move.w	(sp)+,d7
 	movem.l	(sp)+,a1/a2/a5
 	dbra	d7,.xbb
 ''' % bw() + BLK_TAIL + '\tbra\tdigits\n')
+
+# ---------------------------------------------------------------- where the cubes were: each one's own box cleared
+def clear_code(ami):
+    """each frame has a 12-byte record before it: its box (from the file's for the large, found in the mask for the
+    small); each cube drawn leaves a record (its offset, its frame, its y), and two frames later only that box is
+    cleared (the reflection's too). The A500: the blitter clears planes 0-2 (D only: every other bus cycle its own),
+    the 68000 plane 3 in the cycles between - a third of its rows while each blit runs"""
+    H, BWD = C.KIND['sm']['H'], C.KIND['sm']['BWD']
+    if ami:
+        wbox = r'''
+;;; the box record (d0 r0, d1 r1, d2 g0, d3 its words; a1 on): r0, the box's offset, BLTSIZE, D's modulo, a third of
+;;; its rows (the 68000's share a blit), the words x 4 (the 68000's row routine)
+wbox:	move.w	d0,(a1)+
+	move.w	d0,d4
+	mulu	#40,d4
+	add.w	d2,d4
+	add.w	d2,d4
+	move.w	d4,(a1)+
+	sub.w	d0,d1
+	addq.w	#1,d1
+	move.w	d1,d4
+	lsl.w	#6,d4
+	or.w	d3,d4
+	move.w	d4,(a1)+
+	moveq	#40,d4
+	sub.w	d3,d4
+	sub.w	d3,d4
+	move.w	d4,(a1)+
+	move.w	d1,d4
+	mulu	#85,d4
+	lsr.w	#8,d4
+	move.w	d4,(a1)+
+	move.w	d3,d4
+	lsl.w	#2,d4
+	move.w	d4,(a1)+
+	rts
+'''
+    else:
+        wbox = r'''
+;;; the box record (d0 r0, d1 r1, d2 g0, d3 its words; a1 on): r0, the box's offset, DST_YINC, X_COUNT, Y_COUNT, 0
+wbox:	move.w	d0,(a1)+
+	move.w	d0,d4
+	mulu	#160,d4
+	move.w	d2,d5
+	lsl.w	#3,d5
+	add.w	d5,d4
+	move.w	d4,(a1)+
+	move.w	d3,d4
+	lsl.w	#3,d4
+	neg.w	d4
+	add.w	#162,d4
+	move.w	d4,(a1)+
+	move.w	d3,d4
+	lsl.w	#2,d4
+	move.w	d4,(a1)+
+	sub.w	d0,d1
+	addq.w	#1,d1
+	move.w	d1,(a1)+
+	clr.w	(a1)+
+	rts
+'''
+    common = wbox + r'''
+;;; a large frame's record (a0: its box in the file - rows r0, r1, columns g0, g1; a1 on): the words g0 .. g1 + 1 (the
+;;; shift spills), the wobble one more
+mkboxl:	movem.l	d0-d5,-(sp)
+	movem.w	(a0),d0-d3
+	sub.w	d2,d3
+	addq.w	#2,d3
+	add.w	lwob,d3
+	bsr	wbox
+	movem.l	(sp)+,d0-d5
+	rts
+
+;;; a small frame's record, before it (a3: its mask, %(H)d rows of %(BWD)d words): the rows and words with a pixel
+mkboxs:	movem.l	d0-d7/a1/a3,-(sp)
+	lea	-12(a3),a1
+	moveq	#-1,d0				; (the first row: none yet)
+	moveq	#0,d1
+	moveq	#0,d6				; (the words with a pixel: a bit each)
+	moveq	#0,d7
+.xr:	moveq	#0,d5
+	moveq	#0,d2
+.xw:	tst.w	(a3)+
+	beq.s	.xn
+	bset	d2,d6
+	moveq	#1,d5
+.xn:	addq.w	#1,d2
+	cmp.w	#%(BWD)d,d2
+	blo.s	.xw
+	tst.w	d5
+	beq.s	.xe
+	tst.w	d0
+	bpl.s	.xs
+	move.w	d7,d0
+.xs:	move.w	d7,d1
+.xe:	addq.w	#1,d7
+	cmp.w	#%(H)d,d7
+	blo.s	.xr
+	tst.w	d0
+	bpl.s	.xf
+	moveq	#0,d0				; (an empty frame: a word, a row)
+	moveq	#0,d1
+	moveq	#1,d6
+.xf:	moveq	#0,d2
+.xg0:	btst	d2,d6
+	bne.s	.xg1
+	addq.w	#1,d2
+	bra.s	.xg0
+.xg1:	moveq	#%(BWD1)d,d3
+.xg2:	btst	d3,d6
+	bne.s	.xg3
+	subq.w	#1,d3
+	bra.s	.xg2
+.xg3:	sub.w	d2,d3
+	addq.w	#2,d3
+	cmp.w	#%(BWD)d,d3
+	bls.s	.xg4
+	moveq	#%(BWD)d,d3
+.xg4:	bsr	wbox
+	movem.l	(sp)+,d0-d7/a1/a3
+	rts
+''' % dict(H=H, BWD=BWD, BWD1=BWD - 1)
+    if not ami:
+        return common + r'''
+;;; ---- where this buffer's cubes were (a0: their count, a1: their records - offset, frame, y): each box cleared, a
+;;;      blit (the 4 planes interleaved: X_COUNT 4 x its words); the reflection's too
+bclear:	moveq	#-1,d0
+	move.w	d0,$28(a5)
+	move.l	d0,$2a(a5)
+	move.w	#$0000,$3a(a5)			; HOP 0, OP 0: clear
+	move.w	#2,$2e(a5)
+	move.w	(a0),d7
+	beq.s	.xd
+	movem.l	a0/a1,-(sp)
+	subq.w	#1,d7
+.xl:	move.l	a6,a3
+	add.w	(a1)+,a3			; the cube's place
+	move.l	(a1)+,a4
+	lea	-12(a4),a4			; its frame's record
+	move.w	(a1)+,d6			; y
+	move.w	(a4)+,d5			; r0
+	move.l	a3,d4
+	add.w	(a4)+,a3			; the box
+	move.w	(a4)+,$30(a5)			; DST_YINC
+	move.l	a3,$32(a5)
+	move.l	(a4),$36(a5)			; X_COUNT, Y_COUNT
+	move.w	#$c000,$3c(a5)			; go (HOG: the 68000 waits)
+	tst.w	lbounce
+	bne.s	.xrf
+.xn:	dbra	d7,.xl
+	movem.l	(sp)+,a0/a1
+.xd:	rts
+.xrf:	move.w	#%(R)d,d0			; the reflection: rows 2 floor - 1 - y - r1 .. min(199, 2 floor - 1 - y - r0)
+	sub.w	d6,d0
+	sub.w	d5,d0
+	move.w	d0,d2
+	sub.w	2(a4),d2
+	addq.w	#1,d2				; (its top row)
+	cmp.w	#199,d2
+	bgt.s	.xn
+	cmp.w	#199,d0
+	ble.s	.xa
+	move.w	#199,d0
+.xa:	sub.w	d2,d0
+	addq.w	#1,d0				; (its rows)
+	sub.w	d6,d2
+	sub.w	d5,d2
+	muls	#160,d2
+	move.l	d4,a3
+	add.w	-4(a4),a3
+	add.l	d2,a3
+	move.l	a3,$32(a5)
+	move.w	(a4),$36(a5)
+	move.w	d0,$38(a5)
+	move.w	#$c000,$3c(a5)
+	bra.s	.xn
+''' % dict(R=2 * L.FLOOR - 1)
+    rows = ''
+    for n in range(1, 11):
+        rows += 'crow%d:\tsubq.w\t#1,d1\n\tbmi.s\t.xx\n.xl:\t' % n + '\tmove.l\td0,(a0)+\n' * (n // 2) + ('\tmove.w\td0,(a0)+\n' if n & 1 else '') + \
+                '\tadd.w\td3,a0\n\tdbra\td1,.xl\n.xx:\trts\n'
+    wt = lambda l: '\tbtst\t#6,DMACONR(a5)\n%s:\tbtst\t#6,DMACONR(a5)\n\tbne.s\t%s\n' % (l, l)
+    return common + r'''
+;;; ---- where this buffer's cubes were (a0: their count, a1: their records - offset, frame, y): each box cleared - the
+;;;      blitter planes 0, 1, 2 (D only), the 68000 plane 3 a third at a time while each runs; the reflection's too
+bclear:	move.w	(a0),d7
+	beq	.xd
+	movem.l	a0/a1,-(sp)
+	subq.w	#1,d7
+	moveq	#0,d0
+''' + wt('.xw0') + r'''	move.l	#$01000000,BLTCON0(a5)		; D only: clear
+.xl:	move.l	a6,a3
+	add.w	(a1)+,a3			; the cube's place
+	move.l	a3,cplace
+	move.l	(a1)+,a4
+	lea	-12(a4),a4			; its frame's record
+	move.w	(a1)+,d6			; y
+	move.w	(a4)+,d5			; r0
+	add.w	(a4)+,a3			; the box
+	move.w	(a4),d2				; BLTSIZE
+	move.w	2(a4),d3			; D's modulo
+	move.w	4(a4),d4			; (the 68000's rows a blit)
+	move.w	6(a4),d1
+	lea	crowt,a2
+	move.l	0(a2,d1.w),a2			; (its row routine)
+	bsr	clrbox
+	tst.w	lbounce
+	bne.s	.xrf
+.xn:	dbra	d7,.xl
+''' + wt('.xw1') + r'''	movem.l	(sp)+,a0/a1
+.xd:	rts
+.xrf:	move.w	#%(R)d,d1			; the reflection: rows 2 floor - 1 - y - r1 .. min(199, 2 floor - 1 - y - r0)
+	sub.w	d6,d1
+	sub.w	d5,d1
+	move.w	(a4),d2
+	lsr.w	#6,d2				; (h)
+	move.w	d1,d4
+	sub.w	d2,d4
+	addq.w	#1,d4				; (its top row)
+	cmp.w	#199,d4
+	bgt.s	.xn
+	cmp.w	#199,d1
+	ble.s	.xa
+	move.w	#199,d1
+.xa:	sub.w	d4,d1
+	addq.w	#1,d1				; (its rows)
+	sub.w	d6,d4
+	sub.w	d5,d4
+	muls	#40,d4
+	move.l	cplace,a3
+	add.w	-2(a4),a3
+	add.l	d4,a3
+	move.w	d1,d2
+	lsl.w	#6,d2
+	move.w	(a4),d4
+	and.w	#63,d4
+	or.w	d4,d2				; BLTSIZE
+	move.w	d1,d4
+	mulu	#85,d4
+	lsr.w	#8,d4
+	bsr	clrbox
+	bra.s	.xn
+
+;;; a box (a3, d2 BLTSIZE, d3 D's modulo, d4 the 68000's rows a blit, a2 its row routine; d0 0): the blitter planes
+;;; 0-2, between them the 68000 plane 3
+clrbox:
+''' % dict(R=2 * L.FLOOR - 1) + wt('.xw0') + r'''	move.w	d3,BLTDMOD(a5)
+	move.l	a3,BLTDPT(a5)
+	move.w	d2,BLTSIZE(a5)			; plane 0
+	lea	24000(a3),a0			; (the 68000: plane 3)
+	move.w	d4,d1
+	jsr	(a2)
+''' + wt('.xw1') + r'''	lea	8000(a3),a3
+	move.l	a3,BLTDPT(a5)
+	move.w	d2,BLTSIZE(a5)			; plane 1
+	move.w	d4,d1
+	jsr	(a2)
+''' + wt('.xw2') + r'''	lea	8000(a3),a3
+	move.l	a3,BLTDPT(a5)
+	move.w	d2,BLTSIZE(a5)			; plane 2
+	move.w	d2,d1
+	lsr.w	#6,d1
+	sub.w	d4,d1
+	sub.w	d4,d1				; (the rest of plane 3)
+	jmp	(a2)
+
+cplace:	dc.l	0
+crowt:	dc.l	crow1,''' + ','.join('crow%d' % n for n in range(1, 11)) + '\n' + rows

@@ -60,12 +60,7 @@ def source(bdir, org=0):
                       SPCLR=clear(8, 140), WD=bw(), MAXC=C.MAXC, W9=bw(), W10=bw(), W1=bw(), W2=bw(), W3=bw(), W4=bw(), W5=bw(), W6=bw(), W7=bw(), W8=bw()), '.xqt')
 
 def clear(BWD, H):
-    """where this buffer's cubes were: cleared, a blit a plane (a0: the count, a1: the offsets)"""
-    return ('%s\tmove.l\t#$01000000,BLTCON0(a5)\t\t; D only: clear\n\tmove.w\t#%d,BLTDMOD(a5)\n\tmove.w\t(a0),d7\n'
-            '\tmove.l\ta1,a2\n\tbra.s\t.xce\n.xcl:\tmove.l\ta6,a3\n\tadd.w\t(a2)+,a3\n' % (bw(), 40 - 2 * BWD) +
-            ''.join('%s\tmove.l\ta3,BLTDPT(a5)\n\tmove.w\t#%d,BLTSIZE(a5)\n%s' % (bw(), H << 6 | BWD, '\tadd.l\t#8000,a3\n' if p < 3 else '')
-                    for p in range(4)) +
-            '.xce:\tdbra\td7,.xcl\n')
+    return '\tbsr\tbclear\t\t\t\t; where they were: each box cleared\n'
 
 ASM = r''';;; CUBEBOB (A500): FXLAB's hall-of-mirrors cubes as masked bobs and as span rows. (C) 2026 Francis C Bullen - MIT
 	.68000
@@ -339,6 +334,7 @@ cubes:	move.w	bufi,d0
 	lea	pcnt,a0
 	add.w	d0,a0
 	lsl.w	#8,d0
+	lsl.w	#2,d0
 	lea	plist,a1
 	add.w	d0,a1
 	rts
@@ -533,7 +529,7 @@ t:	dc.w	0
 vbs:	dc.w	0
 bufi:	dc.w	0
 pcnt:	dc.w	0,0
-plist:	dcb.w	512,0
+plist:	dcb.w	2048,0
 rem:	dc.w	0
 blk:	dc.w	0
 orbuf:	dcb.w	8,0
@@ -575,6 +571,8 @@ draw_%(K)s:
 	subq.w	#1,d7
 .xbb:	move.w	(a2)+,d0			; the offset
 	move.w	d0,(a1)+
+	move.l	4(a2),(a1)+			; (the record: the frame)
+	addq.l	#2,a1
 	lea	0(a6,d0.w),a3
 	move.l	a3,d2				; C (and D)
 	move.l	(a2)+,d1			; BLTCON0, BLTCON1

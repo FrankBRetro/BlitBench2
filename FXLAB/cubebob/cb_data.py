@@ -146,13 +146,13 @@ def pos(kind, t, k):
 def work_size(ami=True):
     """the work area: a screen's frames as built at run time (the A500's span runs: + a mask row each)"""
     import cb_large as L
-    w = KIND['sm']['PLB'] * 5 * NFR['small']
+    w = (KIND['sm']['PLB'] * 5 + 12) * NFR['small']
     for fx in L.SHAPES:
         lm = 0; sp = 0
         for f in L.frames(fx):
             ys, xs = np.nonzero(f); h = ys.max() - ys.min() + 1; ww = xs.max() // 16 - xs.min() // 16 + 2
-            lm += 8 + 5 * h * ww * 2
-            sp += 8 + sum(2 + sum((12 if ami else 8) + (10 if ami else 8) * (b // 16 - a // 16 + 2) for a, b in R) for R in L.row_runs(f))
+            lm += 20 + 5 * h * ww * 2
+            sp += 20 + 16 * 10 + sum(2 + sum((12 if ami else 10) + (10 if ami else 8) * (b // 16 - a // 16 + 2) for a, b in R) for R in L.row_runs(f))
         w = max(w, lm, sp)
     return (w + 255) & ~255
 

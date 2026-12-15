@@ -33,6 +33,7 @@ def prefix(src, pre='cb_'):
 
 ST_START = r''';;; ---- CUBEBOB in BlitBench 2: every screen once, unattended; the counts in results
 start:	movem.l	d0-d7/a0-a6,-(sp)
+	clr.w	cbstat				; (0: run; 1: a file missing; 2: no memory)
 	lea	results,a0			; (none yet: the counts, the windows' frames and VBLs)
 	move.w	#%(NRES)d-1,d0
 .xcr:	clr.w	(a0)+
@@ -101,7 +102,8 @@ start:	movem.l	d0-d7/a0-a6,-(sp)
 	move.w	#$49,-(sp)			; Mfree
 	trap	#1
 	addq.l	#6,sp
-.xnm:	movem.l	(sp)+,d0-d7/a0-a6
+.xnm:	move.w	#2,cbstat
+	movem.l	(sp)+,d0-d7/a0-a6
 	rts
 
 '''

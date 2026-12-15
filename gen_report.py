@@ -63,7 +63,7 @@ def cidx(view, **k):
 K_FPS, K_PXS, K_PPXS, K_POLY, K_RATIO, K_BAR, K_TEXT, K_BARC = 1, 2, 3, 4, 5, 6, 7, 8
 K_CNT = 9                                                  # (a CUBEBOB count: cb_results word a; 0: not run)
 K_CBR = 10                                                 # (CUBEBOB bobs a second, 1 decimal: count a x frames / VBLs of its timed window x 50)
-T_MACH, T_TOS, T_BLT, T_DATE, T_TIME, T_EMU = 1, 2, 3, 4, 5, 6
+T_MACH, T_TOS, T_BLT, T_DATE, T_TIME, T_EMU, T_CB = 1, 2, 3, 4, 5, 6, 7
 NPAGES = 1 if SUBSET else (3 if FXONLY else 15)
 M_FPS, M_PPXS = 1, 3                                       # the metric a bar shows (the kind's number)
 class Slot:
@@ -533,7 +533,7 @@ def page_fxm(pg, full=False):
     y = H - 92
     p.text(40, y, 'Run on:', 'F2', 8.5); p.slot(80, y, Slot(22, K_TEXT, T_EMU), 8.5, right=False)
     p.text(230, y, '(an emulator says so through NatFeats; "hardware" means none answered)', 'F1', 8, GREY); y -= 18
-    for l in ['Every figure comes from BLTBNCH2.PRG itself, timed on the machine by TOS\'s 200 Hz system timer (_hz_200). Each of the',
+    for l in ['Every figure comes from BLTBNCH2.PRG itself, timed by the VBLs (a long HOG blit loses 200 Hz ticks, never a VBL). Each of the',
               '%d configurations (18 effects x blitter / CPU x without / with the rasters) is run twice - synced to the VBL, then' % NC,
               'free-running: each effect started from its first frame, 4 frames to settle, then 1000 ticks (5 s) measured.',
               'Sync waits for the VBL after each frame (at most 50 fps); free starts the next frame at once, so it measures the work.',
@@ -572,7 +572,7 @@ def page4():
     p.text(40, y, 'Run on:', 'F2', 8.5); p.slot(80, y, Slot(22, K_TEXT, T_EMU), 8.5, right=False)
     p.text(230, y, '(an emulator says so through NatFeats; "hardware" means none answered)', 'F1', 8, GREY); y -= 15
     y = para([
-        'Every figure comes from BLTBNCH2.PRG itself, timed on the machine by TOS\'s 200 Hz system timer (_hz_200). Each of the',
+        'Every figure comes from BLTBNCH2.PRG itself, timed by the VBLs (a long HOG blit loses 200 Hz ticks, never a VBL). Each of the',
         '%d configurations (method x lines, fill x edges, view) is run twice - synced to the VBL, then free-running - in a fixed order:' % NC,
         'the motion and the 3D frames restarted from the same point each time, so every method draws exactly the same lines and',
         'polygons; 4 frames to settle, then 1000 ticks (5 s) measured. Frames, pixels and polygons are counted over those ticks.',
@@ -677,8 +677,14 @@ def page_cubebob(pg, rate=True):
               'Iris: clipped to a moving circle. Shimmer: a moving halftone. Sheen, relight: STE smudge mode (A500: its extra channels).',
               "-: not run (no blitter, or skipped). The A500's figures: BLTBNCHC.TXT; compare.py sets them side by side."]:
         p.text(40, y, t, 'F1', 7.5, (0.2, 0.2, 0.26)); y -= 10
+    if rate: p.slot(40, y - 2, Slot(CBW, K_TEXT, T_CB), 8, right=False)       # (why CUBEBOB did not run, if it did not)
     assert y > 36, y
     return p
+
+CBMSG = ['', 'CUBEBOB was not run: no blitter.',
+         'CUBEBOB was not run: its files (CUBE.PK and the others, from BB2DATA.TOS) were not beside BLTBNCH2.PRG.',
+         'CUBEBOB was not run: not enough memory.']
+CBW = max(len(m) for m in CBMSG)
 
 def page_cubebob_bars(pg):
     """CUBEBOB as bars: every screen's bobs a second at 1 VBL (light) and at 10 VBLs (dark), one scale"""
@@ -742,7 +748,7 @@ def report_asm():
 ;;;      then free-running; after %d frames to settle, %d ticks (200 Hz) measured: ticks, frames, pixels, polygons
 bench_start:
 	tst.w	bench
-	bne.s	.r
+	bne	.r
 	move.w	scene,bsave			; (put back afterwards)
 	move.w	mode,bsave+2
 	move.w	nlines,bsave+4
@@ -750,6 +756,17 @@ bench_start:
 	move.w	nosync,bsave+8
 	move.w	#1,bench
 	clr.w	bcfg
+	move.l	_frclock.w,d0			; the VBL in 200 Hz ticks: 100 VBLs timed now, nothing else running
+.c0:	cmp.l	_frclock.w,d0
+	beq.s	.c0
+	move.l	_hz_200.w,d1
+	move.l	_frclock.w,d0
+	add.l	#100,d0
+.c1:	cmp.l	_frclock.w,d0
+	bhi.s	.c1
+	move.l	_hz_200.w,d2
+	sub.l	d1,d2
+	move.w	d2,tpv				; (ticks a 100 VBLs: 400 at 50 Hz)
 	lea	results,a0			; no results yet
 	move.w	#%d*4-1,d0
 .c:	clr.l	(a0)+
@@ -845,7 +862,7 @@ bench_step:
 	beq.s	.meas
 	subq.w	#1,bwarm
 	bne.s	.r
-	move.l	_hz_200.w,bt0			; settled: measure from here
+	move.l	_frclock.w,bt0			; settled: measure from here (by the VBLs: see bench_start)
 	move.l	frames,bf0
 	move.l	pxall,bp0
 	clr.l	bpol
@@ -853,8 +870,11 @@ bench_step:
 .meas:	moveq	#0,d0
 	move.w	objn,d0
 	add.l	d0,bpol				; (the polygons drawn: the 3D views)
-	move.l	_hz_200.w,d0
+	move.l	_frclock.w,d0			; the VBLs so far, in 200 Hz ticks
 	sub.l	bt0,d0
+	mulu	tpv,d0
+	divu	#100,d0
+	and.l	#$ffff,d0
 	cmp.l	#BTICKS,d0
 	blo.s	.r
 	move.w	bcfg,d1				; the result: ticks, frames, pixels, polygons
@@ -1199,6 +1219,8 @@ slot_text:
 	move.l	(a5),a0
 	add.l	#reptpl,a0
 	move.w	6(a5),d0
+	cmp.w	#7,d0				; (T_CB: why CUBEBOB did not run)
+	beq	.tcb
 	cmp.w	#6,d0				; (T_EMU: the emulator's name, or 'hardware')
 	bne.s	.t1
 	lea	emu_name,a1
@@ -1274,20 +1296,29 @@ slot_text:
 	move.b	#' ',(a0)
 .r:	rts
 .t4:	cmp.w	#%d,d0
-	bne.s	.t5
+	bne	.t5
 	move.l	a0,-(sp)			; the date: Tgetdate
 	move.w	#$2a,-(sp)
 	trap	#1
 	addq.l	#2,sp
 	move.l	(sp)+,a0
 	move.w	d0,d4
+	move.w	d4,d1				; (a date that cannot be - the clock not set, or the call failed: 'unknown')
+	lsr.w	#5,d1
+	and.w	#15,d1
+	beq	.tbad
+	cmp.w	#12,d1
+	bhi	.tbad
+	move.w	d4,d1
+	and.w	#31,d1
+	beq	.tbad
 	and.w	#31,d0				; day
-	bsr.s	two
+	bsr	two
 	move.b	#'/',(a0)+
 	move.w	d4,d0
 	lsr.w	#5,d0
 	and.w	#15,d0				; month
-	bsr.s	two
+	bsr	two
 	move.b	#'/',(a0)+
 	move.w	d4,d0
 	lsr.w	#8,d0
@@ -1304,6 +1335,32 @@ slot_text:
 	move.b	d1,-(a0)
 	dbra	d2,.y
 	rts
+.tbad:	lea	.tunk,a1
+	moveq	#9,d0
+.tb:	move.b	(a1)+,(a0)+
+	dbra	d0,.tb
+	rts
+.tunk:	dc.b	'unknown   '
+	.even
+.tcb:	move.l	a0,a2				; (blank first)
+	moveq	#103-1,d1			; (CBW)
+.tsp:	move.b	#' ',(a2)+
+	dbra	d1,.tsp
+	tst.b	hasblt				; why CUBEBOB did not run: no blitter, its files, memory (cb_cbstat)
+	bne.s	.tc1
+	moveq	#1,d0
+	bra.s	.tc2
+.tc1:	move.w	cb_cbstat,d0
+	beq.s	.tcr
+	addq.w	#1,d0
+.tc2:	lsl.w	#2,d0
+	lea	cbmsgs,a1
+	move.l	0(a1,d0.w),a1
+.tc3:	move.b	(a1)+,d1
+	beq.s	.tcr
+	move.b	d1,(a0)+
+	bra.s	.tc3
+.tcr:	rts
 .t5:	move.l	a0,-(sp)			; the time: Tgettime
 	move.w	#$2c,-(sp)
 	trap	#1
@@ -1312,7 +1369,7 @@ slot_text:
 	move.w	d0,d4
 	lsr.w	#8,d0
 	lsr.w	#3,d0				; hours
-	bsr.s	two
+	bsr	two
 	move.b	#':',(a0)+
 	move.w	d4,d0
 	lsr.w	#5,d0
@@ -1341,6 +1398,10 @@ def report_data(a, words, bytes_):
                             0 if sync else 1]   # (the fill's high byte: big 1, live 2)
     words('benchtab', v, 10)
     a('NSLOTS\tequ\t%d' % len(slots))
+    assert CBW == 103    # (the blank's width in slot_text)
+    a('cbmsgs:\tdc.l\t' + ','.join('cbmsg%d' % i for i in range(len(CBMSG))))
+    for i, m in enumerate(CBMSG): a("cbmsg%d:\tdc.b\t%s0" % (i, ("'%s'," % m) if m else ''))
+    a('\t.even')
     a('BTICKS\tequ\t%d\t\t\t; (the measuring: 200 Hz ticks)' % BTICKS)
     a('BWARM\tequ\t%d\t\t\t; (frames to settle first)' % BWARM)
     a('REPLEN\tequ\t%d' % len(pdf))
@@ -1367,6 +1428,7 @@ bcfg:	ds.w	1
 bwarm:	ds.w	1
 bsave:	ds.w	5
 bt0:	ds.l	1
+tpv:	ds.w	1
 bf0:	ds.l	1
 bp0:	ds.l	1
 bpol:	ds.l	1

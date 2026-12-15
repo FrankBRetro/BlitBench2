@@ -1304,38 +1304,46 @@ def page_cb_bars():
     assert y > 36, y
     return pg
 
+def _cnt(pts, k):
+    """the bobs on screen at the point k (0: the first stage, a frame in 1 VBL; -1: the last, in 10)"""
+    return pts[k][1] if pts else None
+
+def _in100(pts):
+    """the most bobs drawn in 100 VBLs: the best of the timed windows (the bobs x the frames it drew, over its VBLs)"""
+    return max(n * 100.0 / t for t, n in pts) if pts else None
+
 def page_cb_table(lines):
     C, N, names, ser = _cbdata()
     pg = P(); W, H = 595, 842
-    _cb_head(pg, 'CUBEBOB: A500 vs STE', 'bobs drawn a second: fitted through all %d timed stages, and measured at 1 and at %d VBLs - more is faster' % (N, N))
+    _cb_head(pg, 'CUBEBOB: A500 vs STE', 'bobs drawn in 1 VBL, in %d VBLs (a frame each) and in 100 VBLs (the best timed window) - more is faster' % N)
     y = H - 88
     xs = [228, 262, 296, 340, 374, 408, 452, 486, 520]
     pg.r(34, y - 4, W - 68, 26, (0.86, 0.89, 0.95))
     pg.t(40, y + 8, 'Screen', 8.5, True)
-    for x, t in ((xs[0] - 18, 'Bobs a second'), (xs[3] - 18, 'At 1 VBL'), (xs[6] - 18, 'At %d VBLs' % N)): pg.t(x, y + 8, t, 8.5, True)
+    for x, t in ((xs[0] - 18, 'In 1 VBL'), (xs[3] - 18, 'In %d VBLs' % N), (xs[6] - 18, 'In 100 VBLs')): pg.t(x, y + 8, t, 8.5, True)
     pg.t(546, y + 8, 'A/S', 8.5, True)
     for j in range(3):
         for m, t in enumerate(('STE', 'A500', 'fast')): pg.t(xs[3 * j + m] - 12, y - 2, t, 6.5, False, (0.45, 0.45, 0.5))
     y -= 16
-    lines += ['', 'CUBEBOB: bobs a second, fitted (STE | A500 | A500 fast); measured at 1 and %d VBLs' % N]
+    lines += ['', 'CUBEBOB: bobs drawn in 1 VBL, in %d VBLs, in 100 VBLs (STE | A500 | A500 fast)' % N]
     f1 = lambda v: '-' if v is None else '%.0f' % v
-    fi = f1
     for i in range(len(C.SCREENS)):
-        sl = [_slope(ser[m][i]) for m in ('STE', 'A500', 'A500 fast')]
-        c1 = [_rate(ser[m][i], 0) for m in ('STE', 'A500', 'A500 fast')]; cN = [_rate(ser[m][i], -1) for m in ('STE', 'A500', 'A500 fast')]
+        M = ('STE', 'A500', 'A500 fast')
+        c1 = [_cnt(ser[m][i], 0) for m in M]; cN = [_cnt(ser[m][i], -1) for m in M]; ch = [_in100(ser[m][i]) for m in M]
         if i % 2: pg.r(34, y - 3, W - 68, 11.5, (0.93, 0.94, 0.96))
         if i == 4: pg.l([(34, y + 9), (W - 34, y + 9)], (0.45, 0.45, 0.5), 0.6)
         pg.t(40, y, names[i], 8)
-        for j, v in enumerate([f1(x) for x in sl] + [fi(x) for x in c1] + [fi(x) for x in cN]): pg.t(xs[j] - 4.2 * len(v), y, v, 8)
-        r = (sl[1] / sl[0]) if sl[0] and sl[1] else None
+        for j, v in enumerate([f1(x) for x in c1 + cN + ch]): pg.t(xs[j] - 4.2 * len(v), y, v, 8)
+        r = (ch[1] / ch[0]) if ch[0] and ch[1] else None
         if r: pg.t(549, y, '%.2f' % r, 8, True, CAMI if r > 1.02 else CSTE if r < 0.98 else (0.45, 0.45, 0.5))
-        lines.append('  %-34s %s | %s | %s   at 1: %s   at %d: %s' % (names[i], f1(sl[0]), f1(sl[1]), f1(sl[2]), '/'.join(fi(x) for x in c1), N, '/'.join(fi(x) for x in cN)))
+        lines.append('  %-34s in 1: %s   in %d: %s   in 100: %s' % (names[i], '/'.join(f1(x) for x in c1), N, '/'.join(f1(x) for x in cN), '/'.join(f1(x) for x in ch)))
         y -= 11.5
     y -= 10
-    for t in _wrap('A/S: the A500\'s fitted bobs a second over the STE\'s (the A500 with its code in slow RAM): above 1.00 the A500 '
-                   'draws faster (red), below the STE (blue). Fitted: the slope of the bobs on screen against the VBLs a frame took, '
-                   'each stage timed over 2 s - the drawing\'s own speed, the frame\'s fixed cost (the clear, the swap) left out. '
-                   'At 1 VBL, at %d VBLs: the bobs a second each of those windows measured. The next page says what they show.' % N, 118):
+    for t in _wrap('In 1 VBL, in %d VBLs: the bobs on screen while a frame took at most that many VBLs (50 Hz, 5 Hz) - what a game '
+                   'running at that rate could show. In 100 VBLs: the most bobs drawn in 2 seconds - the best of the %d timed windows '
+                   '(the bobs on screen x the frames drawn, over the window\'s VBLs). A/S: the A500\'s 100-VBL figure over the STE\'s '
+                   '(the A500 with its code in slow RAM): above 1.00 the A500 draws faster (red), below the STE (blue). The '
+                   'next page says what they show.' % (N, N), 118):
         pg.t(40, y, t, 8, False, (0.2, 0.2, 0.26)); y -= 10.5
     assert y > 36, y
     return pg

@@ -224,6 +224,7 @@ loadpk:	move.l	sname,d0
 	move.l	sname,lname
 .xok:	rts
 .xer:	move.w	#1,quit				; (no file: the end)
+	move.w	#1,cbstat
 	rts
 
 do_frame:
@@ -251,6 +252,7 @@ cubes:	move.w	bufi,d0
 	lea	pcnt,a0
 	add.w	d0,a0
 	lsl.w	#8,d0
+	lsl.w	#2,d0
 	lea	plist,a1
 	add.w	d0,a1
 	rts
@@ -460,9 +462,10 @@ t:	ds.w	1
 vbs:	ds.w	1
 bufi:	ds.w	1
 quit:	ds.w	1
+cbstat:	ds.w	1
 skip:	ds.w	1
 pcnt:	ds.w	2
-plist:	ds.w	2*256
+plist:	ds.b	2*256*8
 rem:	ds.w	1
 blk:	ds.w	1
 orbuf:	ds.w	8
@@ -479,22 +482,7 @@ draw_%(K)s:
 	lea	BLT,a5
 	move.l	drawscr,a6
 	bsr	cubes
-	moveq	#-1,d0
-	move.w	d0,$28(a5)
-	move.l	d0,$2a(a5)
-	move.w	#$0000,$3a(a5)			; where they were: cleared
-	move.w	#2,$2e(a5)
-	move.w	#%(CLRYI)d,$30(a5)
-	move.w	#%(CLRX)d,$36(a5)
-	move.w	(a0),d7
-	move.l	a1,a2
-	bra.s	.xce
-.xcl:	move.l	a6,a3
-	add.w	(a2)+,a3
-	move.l	a3,$32(a5)
-	move.w	#%(H)d,$38(a5)
-	move.w	#$c000,$3c(a5)
-.xce:	dbra	d7,.xcl
+	bsr	bclear
 	move.w	nbob,(a0)
 	move.w	#2,$20(a5)			; the source: a row after a row, plane after plane
 	move.w	#2,$22(a5)
@@ -520,6 +508,8 @@ draw_%(K)s:
 	subq.w	#1,d7
 .xbb:	move.w	(a2)+,d0			; the offset
 	move.w	d0,(a1)+
+	move.l	2(a2),(a1)+			; (the record: the frame)
+	addq.l	#2,a1
 	lea	0(a6,d0.w),a3
 	move.l	a3,d2				; DST_ADDR
 	move.w	(a2)+,d5			; CTRL (BUSY, HOG), SKEW

@@ -58,7 +58,7 @@ def code(ami):
     s.append(POS[:POS.index('pos_lg:')] % dict(OFFX=offx, ROWB=rowb, WSM=wsm, WLG=wlg, MAXS=K['sm']['maxn']))
     s.append(GEN % dict(WB=C.KINDIDX.index('wb'), RF=C.KINDIDX.index('rf'), LM=C.KINDIDX.index('lm'), SP=C.KINDIDX.index('sp')))
     import cb_lasm as A
-    s.append(A.gen(ami) + A.pos_large(ami))
+    s.append(A.gen(ami) + A.pos_large(ami) + A.clear_code(ami))
     return ''.join(s)
 
 def data():
@@ -89,7 +89,8 @@ GM = r'''
 gm_%(K)s:	lea	frp,a6
 	move.w	nfr,d5
 	subq.w	#1,d5
-.xf:	move.l	a1,(a6)+
+.xf:	lea	12(a1),a1			; (the frame's box record, before it)
+	move.l	a1,(a6)+
 	move.l	a1,-(sp)
 	lea	rawbuf,a1
 	move.w	#%(RAWW)d,d0
@@ -118,6 +119,8 @@ gm_%(K)s:	lea	frp,a6
 	dbra	d6,.xg
 %(PAD)s	lea	%(W6)d(a2),a2
 	dbra	d7,.xr
+	move.l	a1,a3
+	bsr	mkboxs
 	add.l	#%(PLB5)d,a1
 	dbra	d5,.xf
 	rts
@@ -321,6 +324,8 @@ pos_lg:	moveq	#0,d6
 GEN = r'''
 ;;; ---- a screen's data: its frames (after the path table), then the path table
 gen_screen:
+	clr.w	lbounce
+	clr.w	lwob
 	move.l	work,a1			; the frames at work, the path table at ptab
 	move.l	srcp,a0
 	move.w	kind,d0
