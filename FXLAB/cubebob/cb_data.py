@@ -183,7 +183,7 @@ def text(sc, col, row, s):
 class Ref:
     def __init__(s, fx, kind):
         s.fx, s.kind = fx, kind; s.K = KIND[kind]; s.F = frames(fx)
-        s.scr = [np.zeros((200, 320), np.uint8) for _ in range(2)]; s.prev = [[], []]
+        s.scr = [np.zeros((200, 320), np.uint8) for _ in range(3)]; s.prev = [[], [], []]
     def frame(s, buf, t, n, rec=(0,) * NST):
         sc = s.scr[buf]; K = s.K
         for (x, y) in s.prev[buf]: sc[y:y + K['H'], x & ~15:(x & ~15) + 16 * K['BWD']] = 0

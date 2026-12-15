@@ -52,6 +52,8 @@ start:	movem.l	d0-d7/a0-a6,-(sp)
 	add.l	#32000,d0
 	move.l	d0,scr1
 	add.l	#32000,d0
+	move.l	d0,scr2
+	add.l	#32000,d0
 	move.l	d0,work
 	add.l	#%(WORK)d,d0
 	move.l	d0,ptab
@@ -111,7 +113,7 @@ start:	movem.l	d0-d7/a0-a6,-(sp)
 def st_module(bdir):
     s = cb_st.source(bdir)
     a = s.index('start:'); b = s.index(';;; ---- a screen: both screens cleared')
-    alloc = 64256 + C.work_size(False) + C.PTAB + max(len(v) for v in C.files().values()) + 16
+    alloc = 96256 + C.work_size(False) + C.PTAB + max(len(v) for v in C.files().values()) + 16
     import cb_intro
     s = s[:a] + cb_intro.hook(ST_START % dict(NRES=3 * C.NST * len(C.SCREENS), ALLOC=alloc, WORK=C.work_size(False), PTAB=C.PTAB, NSCR=len(C.SCREENS)), '.xout') + s[b:]
     for ln in ('screens:\tds.b\t64256\n', ):

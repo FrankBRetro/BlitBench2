@@ -131,7 +131,7 @@ def row_spans(img):
 class RefL:
     def __init__(s, kind, fx=24):
         s.kind = kind; s.F = frames(fx); s.SP = [row_runs(f) for f in s.F]
-        s.scr = [np.zeros((200, 320), np.uint8) for _ in range(2)]; s.prev = [[], []]
+        s.scr = [np.zeros((200, 320), np.uint8) for _ in range(3)]; s.prev = [[], [], []]
     def clear(s, sc, x, y):
         if s.kind == 'wb': g = (x - 8) >> 4; sc[y:y + 140, g * 16:g * 16 + 160] = 0
         else: g = x >> 4; sc[y:y + 140, g * 16:g * 16 + 144] = 0

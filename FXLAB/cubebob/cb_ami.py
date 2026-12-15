@@ -56,8 +56,8 @@ def source(bdir, org=0):
     import cb_intro as I
     return I.hook(ASM % dict(ORG=org, TAIL=chipdata, HDR=''.join('%s\t\tequ\t$%x\n' % kv for kv in EQU.items()) + ''.join('%s\tequ\t%d\n' % kv for kv in LVO.items()),
                       NSCR=len(C.SCREENS), SCRT='\n'.join(tabs), DATA='\n'.join(data) + G.data() + I.data(True), FONT=os.path.join(bdir, 'font.bin'),
-                      GEN=G.code(True) + BENCH + I.asm(True), DRAWS=draws, BDATA=BDATA, TXTLEN=BK['TXTLEN'], NRES=C.NST * len(C.SCREENS), WORK=C.work_size(True), MAXPK=max(len(v) for v in C.files().values()) + 16, PTAB=C.PTAB, COPS=cop(0) + cop(1),
-                      SPCLR=clear(8, 140), WD=bw(), MAXC=C.MAXC, W9=bw(), W10=bw(), W1=bw(), W2=bw(), W3=bw(), W4=bw(), W5=bw(), W6=bw(), W7=bw(), W8=bw()), '.xqt')
+                      GEN=G.code(True) + BENCH + I.asm(True), DRAWS=draws, BDATA=BDATA, TXTLEN=BK['TXTLEN'], NRES=C.NST * len(C.SCREENS), WORK=C.work_size(True), MAXPK=max(len(v) for v in C.files().values()) + 16, PTAB=C.PTAB, COPS=cop(0) + cop(1) + cop(2),
+                      SPCLR=clear(8, 140), WD=bw(), MAXC=C.MAXC, W9=bw(), W10=bw(), W1=bw(), W2=bw(), W3=bw(), W4=bw(), W5=bw(), W6=bw(), W7=bw(), W8=bw(), W11=bw()), '.xqt')
 
 def clear(BWD, H):
     return '\tbsr\tbclear\t\t\t\t; where they were: each box cleared\n'
@@ -73,7 +73,7 @@ start:	movem.l	d1-d7/a0-a6,-(sp)
 	jsr	_LVOOpenLibrary(a6)
 	move.l	d0,gfxbase
 	beq	.xno
-	move.l	#64000,d0			; the two screens: chip, cleared
+	move.l	#96000,d0			; the three screens: chip, cleared
 	move.l	#$10002,d1
 	jsr	_LVOAllocMem(a6)
 	move.l	d0,mem
@@ -143,7 +143,7 @@ start:	movem.l	d1-d7/a0-a6,-(sp)
 	jsr	_LVOFreeMem(a6)
 .xnw:	move.l	4.w,a6
 	move.l	mem,a1
-	move.l	#64000,d0
+	move.l	#96000,d0
 	jsr	_LVOFreeMem(a6)
 .xng:	move.l	4.w,a6
 	move.l	gfxbase,a1
@@ -161,6 +161,10 @@ cb_init:
 	add.l	#32000,d0
 	move.l	d0,scrs+4
 	lea	copb1,a0
+	bsr	setbpl
+	add.l	#32000,d0
+	move.l	d0,scrs+8
+	lea	copb2,a0
 	bsr	setbpl
 	clr.w	bufi				; (drawn first: the first screen - the page before
 	move.l	scrs,drawscr			;  the first test draws there)
@@ -186,6 +190,8 @@ scr_init:
 	move.w	#(400<<6)|40,BLTSIZE(a5)
 %(W2)s	move.l	scrs+4,BLTDPT(a5)
 	move.w	#(400<<6)|40,BLTSIZE(a5)
+%(W11)s	move.l	scrs+8,BLTDPT(a5)
+	move.w	#(400<<6)|40,BLTSIZE(a5)
 	move.w	scr,d0
 	lsl.w	#4,d0
 	lea	scrtab,a0
@@ -204,11 +210,14 @@ scr_init:
 	bne	.xsq
 	lea	copc0,a2
 	lea	copc1,a3
+	lea	copc2,a4
 	moveq	#15,d0
 .xpl:	move.w	(a1),2(a2)
-	move.w	(a1)+,2(a3)
+	move.w	(a1),2(a3)
+	move.w	(a1)+,2(a4)
 	addq.l	#4,a2
 	addq.l	#4,a3
+	addq.l	#4,a4
 	dbra	d0,.xpl
 %(W3)s	bsr	gen_screen
 	move.w	scr,d0				; (this screen's counts: none yet)
@@ -226,6 +235,7 @@ scr_init:
 	clr.w	fc
 	clr.w	t
 	clr.l	pcnt
+	clr.w	pcnt+4
 	clr.w	bufi
 	move.l	scrs,drawscr
 	move.l	#cop0,drawcop
@@ -378,6 +388,8 @@ showres:
 	move.w	#$000,2(a1)
 	move.w	#$fff,62(a0)
 	move.w	#$fff,62(a1)
+	move.w	#$000,copc2+2
+	move.w	#$fff,copc2+62
 	move.l	drawscr,a6
 %(W10)s	bsr	drawtxt
 	bsr	flip
@@ -442,7 +454,19 @@ flip:	lea	CUSTOM,a5
 	bne.s	.xvw
 	tst.w	d2
 	beq.s	.xvw
-.xfre:	bsr	tod				; the frame's vertical blanks: CIA-A's count since the last flip (a long
+	moveq	#-1,d0				; (taken)
+	move.l	d0,pflip
+	bra.s	.xfv
+.xfre:	bsr	tod				; three screens: the next frame drawn into the one shown before the last flip -
+	cmp.l	pflip,d0			;  off screen once a vertical blank has passed since that flip (waited for only
+	bne.s	.xfo				;  if two frames came inside one)
+.xfw:	move.l	d0,-(sp)
+	bsr	tod
+	cmp.l	(sp)+,d0
+	beq.s	.xfw
+	subq.l	#1,d0				; (the flip's: before it)
+.xfo:	move.l	d0,pflip
+.xfv:	bsr	tod				; the frame's vertical blanks: CIA-A's count since the last flip (a long
 	move.l	d0,d1				; frame latches only one VERTB)
 	sub.l	lasttod,d0
 	and.l	#$ffffff,d0
@@ -451,9 +475,12 @@ flip:	lea	CUSTOM,a5
 	moveq	#1,d0
 .xv1:	move.w	d0,vbs
 swapbuf:
-	move.w	bufi,d0
-	eor.w	#1,d0
-	move.w	d0,bufi
+	move.w	bufi,d0				; the next screen: 0, 1, 2, 0 ...
+	addq.w	#1,d0
+	cmp.w	#3,d0
+	blo.s	.xs1
+	moveq	#0,d0
+.xs1:	move.w	d0,bufi
 	lsl.w	#2,d0
 	lea	scrs,a0
 	move.l	0(a0,d0.w),drawscr
@@ -474,8 +501,9 @@ mem:	dc.l	0
 oldview:	dc.l	0
 oldint:	dc.w	0
 olddma:	dc.w	0
-scrs:	dc.l	0,0
-cops:	dc.l	cop0,cop1
+scrs:	dc.l	0,0,0
+cops:	dc.l	cop0,cop1,cop2
+pflip:	dc.l	0
 drawscr:	dc.l	0
 drawcop:	dc.l	0
 work:	dc.l	0
@@ -528,8 +556,8 @@ fc:	dc.w	0
 t:	dc.w	0
 vbs:	dc.w	0
 bufi:	dc.w	0
-pcnt:	dc.w	0,0
-plist:	dcb.w	2048,0
+pcnt:	dc.w	0,0,0
+plist:	dcb.w	3072,0
 rem:	dc.w	0
 blk:	dc.w	0
 orbuf:	dcb.w	8,0

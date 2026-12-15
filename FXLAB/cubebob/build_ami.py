@@ -62,7 +62,7 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(run, 's'), exist_ok=True)
     h, info = hunks(bdir)
     open(os.path.join(run, 'CUBEBOB'), 'wb').write(h)
-    print('CUBEBOB', info, '+ %d chip allocated (the screens, the work area), %d any (the path table)' % (64000 + C.work_size(True), C.PTAB))
+    print('CUBEBOB', info, '+ %d chip allocated (the screens, the work area), %d any (the path table)' % (96000 + C.work_size(True), C.PTAB))
     open(os.path.join(run, 's', 'startup-sequence'), 'w').write('CUBEBOB\n')
     for nm, b in C.files().items(): open(os.path.join(run, nm), 'wb').write(b)
     print('files', ', '.join(C.files()))

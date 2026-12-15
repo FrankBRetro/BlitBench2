@@ -135,11 +135,13 @@ intro:	lea	CUSTOM,a5
 	moveq	#15,d0
 .xpc:	clr.w	2(a0)
 	clr.w	2(a1)
+	clr.w	copc2-copc1(a1)
 	addq.l	#4,a0
 	addq.l	#4,a1
 	dbra	d0,.xpc
 	move.w	#$fff,copc0+62
 	move.w	#$fff,copc1+62
+	move.w	#$fff,copc2+62
 	move.w	scr,d0
 	mulu	#%(PAGE)d,d0
 	lea	ipages,a4

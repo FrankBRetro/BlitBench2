@@ -65,12 +65,12 @@ M.custom[('cia', 0xbfe001)] = 0xff; M.custom[0x16] = 0xffff              # (no b
 tod = [0]
 def settod():
     for a_, sh in ((0xbfe801, 0), (0xbfe901, 8), (0xbfea01, 16)): M.custom[('cia', a_)] = (tod[0] >> sh) & 0xff
-def scrs(): return (M.rl(S['cb_scrs']), M.rl(S['cb_scrs'] + 4))
+def scrs(): return (M.rl(S['cb_scrs']), M.rl(S['cb_scrs'] + 4), M.rl(S['cb_scrs'] + 8))
 M.A[7] = 0x1f000; M.push(0x1e00); M.pc = S['w_start']; n = 0; pages = 0; frames = 0; bad = 0; quit_at = None
 while M.pc != 0x1e00:
     if M.pc == S['cb_intro_wait']:
         si = M.rw(S['cb_scr']); pages += 1
-        if M.rl(S['cb_drawscr']) not in scrs() or M.rl(S['cb_drawcop']) not in (S['cb_cop0'], S['cb_cop1']):
+        if M.rl(S['cb_drawscr']) not in scrs() or M.rl(S['cb_drawcop']) not in (S['cb_cop0'], S['cb_cop1'], S['cb_cop2']):
             print('page %d: drawn at $%x, copper list $%x' % (si, M.rl(S['cb_drawscr']), M.rl(S['cb_drawcop']))); bad += 1
         print('page', si, flush=True)
         if si >= NS:                                       # (as the left button: the rest skipped)

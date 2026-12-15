@@ -14,7 +14,7 @@ from build_ami import RMAC
 SLOW1 = os.environ.get('SLOW1')
 NF = int(sys.argv[1]) if len(sys.argv) > 1 else 30
 SCRS = [int(x) for x in sys.argv[2:]] or list(range(len(C.SCREENS)))
-ORG, MEM, WORK, PTAB, PKB = 0x120000, 0x10000, 0x20000, 0xa0000, 0xb8000
+ORG, MEM, WORK, PTAB, PKB = 0x120000, 0x10000, 0x28000, 0xa8000, 0xc0000
 bdir = os.path.join(here, 'build')
 src = os.path.join(bdir, 't_ami.s'); out = src[:-2] + '.bin'
 MOD = os.environ.get('MOD')                              # (MOD=1: the BlitBench module form, its labels cb_...)
@@ -45,7 +45,7 @@ def _checked(bl):
     return _run(bl)
 amodel.ABlitter.run = _checked
 FILES = C.files()
-assert MEM + 64000 <= WORK and WORK + C.work_size(True) <= PTAB and PTAB + C.PTAB <= PKB and PKB + max(len(v) for v in FILES.values()) <= ORG
+assert MEM + 96000 <= WORK and WORK + C.work_size(True) <= PTAB and PTAB + C.PTAB <= PKB and PKB + max(len(v) for v in FILES.values()) <= ORG
 M.mem[M.tr(ORG):M.tr(ORG) + len(b)] = b
 def call(label, limit=500_000_000):
     M.A[7] = MEM - 0x100; M.push(0x1e00); M.pc = S[label]; n = 0
@@ -66,16 +66,16 @@ for si in SCRS:
     while M.pc != S['intro_wait']:
         M.step(); n += 1
         if n > 5_000_000: raise RuntimeError('intro: runaway at %x' % M.pc)
-    if M.rl(S['drawscr']) not in (M.rl(S['scrs']), M.rl(S['scrs'] + 4)) or M.rl(S['drawcop']) not in (S['cop0'], S['cop1']):
+    if M.rl(S['drawscr']) not in (M.rl(S['scrs']), M.rl(S['scrs'] + 4), M.rl(S['scrs'] + 8)) or M.rl(S['drawcop']) not in (S['cop0'], S['cop1'], S['cop2']):
         print('page %d: drawn at $%x, copper list $%x - not a screen / list of its own' % (si, M.rl(S['drawscr']), M.rl(S['drawcop']))); ok = False
     got = planes(M.rl(S['drawscr'])); want = np.zeros((200, 320), np.uint8); F = C.font_bytes()
     for l, txt in enumerate(cb_intro.page(si, True)):
         for c, ch in enumerate(txt):
             g = F[8 * (ord(ch) - 32):8 * (ord(ch) - 31)]
             for r in range(8): want[4 + 8 * l + r, 8 * c:8 * c + 8] = [15 if g[r] >> (7 - b) & 1 else 0 for b in range(8)]
-    pal = [M.rw(S['copc%d' % k] + 4 * i + 2) for k in (0, 1) for i in range(16)]
+    pal = [M.rw(S['copc%d' % k] + 4 * i + 2) for k in (0, 1, 2) for i in range(16)]
     d = int((got != want).sum())
-    if d or pal != ([0] * 15 + [0xfff]) * 2: print('page %d: %d pixels differ, palette %s' % (si, d, pal[:16])); ok = False
+    if d or pal != ([0] * 15 + [0xfff]) * 3: print('page %d: %d pixels differ, palette %s' % (si, d, pal[:16])); ok = False
     if os.environ.get('SHOW') and si in (0, 4):
         from PIL import Image; os.makedirs('/tmp/cbst', exist_ok=True)
         Image.fromarray(got * 17).resize((640, 400), Image.NEAREST).save('/tmp/cbst/ami_page%d.png' % si)

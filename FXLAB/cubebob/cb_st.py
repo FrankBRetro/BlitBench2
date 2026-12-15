@@ -75,12 +75,14 @@ start:	move.l	4(sp),a5			; the basepage: keep the program, give the rest back
 	move.w	#25,-(sp)			; Ikbdws
 	trap	#14
 	addq.l	#8,sp
-	move.l	#screens+255,d0			; two screens, 256-byte aligned
+	move.l	#screens+255,d0			; three screens, 256-byte aligned (one shown, one to be shown, one drawn)
 	clr.b	d0
 	move.l	d0,scr0
 	move.l	d0,drawscr
 	add.l	#32000,d0
 	move.l	d0,scr1
+	add.l	#32000,d0
+	move.l	d0,scr2
 	move.l	#workmem,work
 	move.l	#ptabmem,ptab
 	move.l	#pkmem,pkbuf
@@ -157,6 +159,9 @@ scr_init:
 	move.l	scr1,$32(a5)
 	move.w	#1,$38(a5)
 	move.w	#$c000,$3c(a5)
+	move.l	scr2,$32(a5)
+	move.w	#1,$38(a5)
+	move.w	#$c000,$3c(a5)
 	move.w	scr,d0
 	lsl.w	#4,d0
 	lea	scrtab,a0
@@ -193,6 +198,7 @@ scr_init:
 	clr.w	fc
 	clr.w	t
 	clr.l	pcnt
+	clr.w	pcnt+4
 	move.w	#37,-(sp)			; Vsync
 	trap	#14
 	addq.l	#2,sp
@@ -343,30 +349,42 @@ showres:
 	dbra	d0,.xcr
 .xrr:	rts
 
-;;; ---- the frame shown from the next VBL (the low byte last), then waited for; vbs: the VBLs it took
+;;; ---- the frame shown from the next VBL (the low byte last), then waited for; vbs: the VBLs it took. Three screens: the
+;;;      timed windows do not wait, so the next frame is drawn into the screen shown before the last one - off screen
+;;;      once a VBL has passed since that flip (waited for only if two frames came inside one VBL)
 swap:	move.l	drawscr,d0
 	lsr.l	#8,d0
 	move.b	d0,$ffff8203.w
 	lsr.w	#8,d0
 	move.b	d0,$ffff8201.w			; (the low byte: 0 - the screens 256-byte aligned; writing the high and
 					; mid bytes clears it on an STE; an ST, a Mega ST have none)
+	move.l	$462.w,d2			; (this flip's VBL)
 	tst.w	phase				; (the timed window: free-running - the next frame at once, the frames counted)
 	bne.s	.xfre
 	move.w	#37,-(sp)			; Vsync
 	trap	#14
 	addq.l	#2,sp
-.xfre:	move.l	$462.w,d0
+	moveq	#-1,d2				; (taken)
+	bra.s	.xfl
+.xfre:	cmp.l	pflip,d2			; the last flip taken? (a VBL since it)
+	bne.s	.xfl
+.xfw:	cmp.l	$462.w,d2
+	beq.s	.xfw
+.xfl:	move.l	d2,pflip
+	move.l	$462.w,d0
 	move.l	d0,d1
 	sub.l	lastvb,d0
 	move.l	d1,lastvb
 	move.w	d0,vbs
-	move.l	drawscr,d0
-	cmp.l	scr0,d0
-	bne.s	.xs1
-	move.l	scr1,drawscr
-	bra.s	.xs2
-.xs1:	move.l	scr0,drawscr
-.xs2:	eor.w	#1,bufi
+	move.w	bufi,d0				; the next screen: 0, 1, 2, 0 ...
+	addq.w	#1,d0
+	cmp.w	#3,d0
+	blo.s	.xs1
+	moveq	#0,d0
+.xs1:	move.w	d0,bufi
+	lsl.w	#2,d0
+	lea	scr0,a0
+	move.l	0(a0,d0.w),drawscr
 	addq.w	#1,t
 	and.w	#255,t
 	addq.w	#1,fc
@@ -411,6 +429,8 @@ oldrez:	ds.w	1
 oldpal:	ds.w	16
 scr0:	ds.l	1
 scr1:	ds.l	1
+scr2:	ds.l	1
+pflip:	ds.l	1
 drawscr:	ds.l	1
 lastvb:	ds.l	1
 holdst:	ds.l	1
@@ -464,13 +484,13 @@ bufi:	ds.w	1
 quit:	ds.w	1
 cbstat:	ds.w	1
 skip:	ds.w	1
-pcnt:	ds.w	2
-plist:	ds.b	2*256*8
+pcnt:	ds.w	3
+plist:	ds.b	3*256*8
 rem:	ds.w	1
 blk:	ds.w	1
 orbuf:	ds.w	8
 rawbuf:	ds.w	140*32
-screens:	ds.b	64256
+screens:	ds.b	96256
 workmem:	ds.b	%(WORK)d
 ptabmem:	ds.b	%(PTAB)d
 pkmem:	ds.b	%(MAXPK)d

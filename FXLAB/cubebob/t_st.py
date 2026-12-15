@@ -37,7 +37,7 @@ import cb_intro
 def intro_check():
     """at the page's wait: the page shown is the screen's text (white on black); the wait skipped (rts)"""
     global ok
-    si = M.rw(A('scr')); shown = planes(M.rl(A('scr0')) if M.rl(A('drawscr')) == M.rl(A('scr1')) else M.rl(A('scr1')))
+    si = M.rw(A('scr')); shown = planes(M.rl(A('scr0') + 4 * ((M.rw(A('bufi')) + 2) % 3)))   # (the screen before the one being drawn)
     want = np.zeros((200, 320), np.uint8); F = C.font_bytes()
     for l, txt in enumerate(cb_intro.page(si, False)):
         for c, ch in enumerate(txt):
