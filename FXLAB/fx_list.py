@@ -309,6 +309,12 @@ _RAS = {
 }
 import fx_glenz, fx_bobs, fx_fire, fx_roto, fx_scatter, fx_wire, fx_wire2, fx_mirror, fx_wbob
 FX[-1:-1] = fx_glenz.FX + fx_bobs.FX + fx_fire.FX + fx_roto.FX + fx_scatter.FX + fx_wire.FX + fx_wire2.FX + fx_mirror.FX + fx_wbob.FX
+import fx_blend                                           # (blend modes by blitter arithmetic: the newest, first - below)
+FX[0:0] = fx_blend.FX
+_RAS['Blend modes, blitter arithmetic'] = (dict(), '')
+import fx_hpara2                                          # (Poorallax: Dull Playfield - the newest, first: below)
+FX[0:0] = fx_hpara2.FX
+_RAS['Poorallax: Dull Playfield'] = (dict(), '')
 _RAS['Wireframe shade bobs'] = (dict(pal2='wbpalb'), '')
 _RAS['Fire from a wireframe'] = (dict(pal2='firepalw'), '')
 _RAS['Wireframes: more shapes'] = (dict(), '')
@@ -322,7 +328,7 @@ _RAS['Glenz: transparent, shaded'] = (dict(tab='rasrainbow', speed=1, period=256
 _TINT = {'The halftone RAM, 16 x 16': 0, 'Smudge spheres': 1, 'Skew scroller, HOP 3': 2, 'Skew wobble': 1,
          'Negative increments': 0, 'A 256-level dissolve': 3, 'End-mask wipes': 2, 'XOR moire': 0,
          'ENDMASK2 between bus turns': 3, 'The halftone between bus turns': 0, 'Hybrid: a Gouraud cube': 1,
-         'Torus, a raster sea, reflection': 2, 'A ball, a glint, a shadow': 1, 'Fake parallax': 3,
+         'Torus, a raster sea, reflection': 2, 'A ball, a glint, a shadow': 1, 'Fake parallax': 3, 'Poorallax: halftone parallax': 1, 'Blend modes, blitter arithmetic': 0, 'Poorallax: Dull Playfield': 2,
          'Y distorter, 4 pixels a column': 0, 'Glenz: transparent, shaded': 0, 'Shade bobs that intersect': 2,
          'Fire: blitter arithmetic': 3, 'Roto-zoomer from skewed stripes': 0, 'A picture scattered': 1,
          'Wireframe: smudge lines': 0, 'Wireframe shade bobs': 1, 'Fire from a wireframe': 3, 'Wireframes: more shapes': 2, 'Hall of mirrors': 0, 'Hall of mirrors, see-through': 1, 'Hall of mirrors, halftone': 3, 'Hall of mirrors, inside out': 2, 'Hall of mirrors, three rails': 0, 'Hall of mirrors: a torus': 1, 'Hall of mirrors: a frustum': 2, 'Hall of mirrors, XOR': 0, 'Hall of mirrors, NOT source': 3, 'Finale: all together': 1}
@@ -335,10 +341,17 @@ for _f in FX:
     if _f['name'] not in ('Fake parallax', 'Finale: all together'):          # (the background left alone: the layer
         _r['keep0'] = 1; _r.pop('tab', None); _r.pop('speed', None)    # only on the objects; the bus can't delay colour 0)
         _r.pop('split', None)
-    if _f['name'] in ('Skew wobble', 'End-mask wipes', 'A 256-level dissolve'): _r['keep0'] = _r.get('keep0', 0) | 2   # (not in the raster set)
+    if _f['name'] in ('Skew wobble', 'End-mask wipes', 'A 256-level dissolve', 'Fire: blitter arithmetic',
+                      'Fire from a wireframe'): _r['keep0'] = _r.get('keep0', 0) | 2   # (not in the raster set)
     if _f['name'] not in _KEEP0: _r.pop('tab', None); _r.pop('speed', None)
     _f['ras'] = _r
     _f['raspage'] = (('Colours 1-15: ' if _r.get('keep0', 0) & 1 else 'All 16 colours: ') + _TXT[_r['tint']] + '.')[:40]
 _d0 = FX[0]['data']
 def _d0r(a, words, bytes_): _d0(a, words, bytes_); _rasdata(a, words, bytes_)
 FX[0]['data'] = _d0r
+import fx_spans
+FX[0:0] = fx_spans.FX                                    # (first: the span fills, timed)
+_i = [f['name'] for f in FX].index('Blend modes, blitter arithmetic')   # (and the one after it before it)
+FX[0:0] = [FX.pop(_i)]
+_i = [f['name'] for f in FX].index('Poorallax: Dull Playfield')   # (the newest of all: first)
+FX[0:0] = [FX.pop(_i)]

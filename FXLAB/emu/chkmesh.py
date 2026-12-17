@@ -1,13 +1,14 @@
-# the meshes (effects 11-13) against fx_mesh.model, every 9th frame
+# the meshes (the cube, the torus, the ball) against fx_mesh.model, every 9th frame
 import sys, os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'LINES', 'emu'))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import numpy as np
 from m68k import Machine
 from syms import prg_syms
-import fx_mesh as FM
+import fx_mesh as FM, fx_list
+K11, K12, K13 = ([f['init'] for f in fx_list.FX].index(n) for n in ('fx11_init', 'fx12_init', 'fx13_init'))
 from PIL import Image
 data = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'FXLAB.PRG'), 'rb').read(); S = prg_syms(data)
-for k, fr, nf in ((10, FM.frames11(), FM.NF11), (11, FM.frames12(), FM.NF12), (12, FM.frames13(), FM.NF13)):
+for k, fr, nf in ((K11, FM.frames11(), FM.NF11), (K12, FM.frames12(), FM.NF12), (K13, FM.frames13(), FM.NF13)):
     M = Machine(); M.load_prg(data); poked = False; last = -1; bad = 0
     while True:
         M.step()
@@ -19,8 +20,8 @@ for k, fr, nf in ((10, FM.frames11(), FM.NF11), (11, FM.frames12(), FM.NF12), (1
             if (ft - 1) % 9 == 0:
                 pix = M.screen_rgb()[0]
                 img = FM.model(fr[(ft - 1) % nf])
-                if k == 11: pix = pix[:FM.HZ]; img = img[:FM.HZ]
-                if k == 12: pix = pix & 7; img = img & 7
+                if k == K12: pix = pix[:FM.HZ]; img = img[:FM.HZ]
+                if k == K13: pix = pix & 7; img = img & 7
                 d = (pix != img).sum()
                 if d: bad += 1; print(k, 'frame', ft - 1, 'diff', d)
             if ft == 40: Image.fromarray(M.screen_rgb()[1]).resize((640, 400), Image.NEAREST).save('out/m%02d.png' % k)
