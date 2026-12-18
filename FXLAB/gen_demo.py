@@ -833,7 +833,7 @@ draw_row:	move.l	fontdat,a4
 	rts
 ''' % dict(FXV=FX_VBL, NFX=len(FX), PV=PAGE_VBL, TPH=TPH, FIRST=FIRST))
 
-for f in FX: a(f['asm'])                                  # the effects' code
+for f in sorted(FX, key=lambda f: bool(f.get('late'))): a(f['asm'])   # the effects' code (the big ones last: bsr's reach)
 
 a('\t.data\n\t.even')
 a('fxtab:')

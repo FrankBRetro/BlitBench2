@@ -1,0 +1,7 @@
+hsjag.s
+hsjag.bin
+*.lst
+__pycache__/
+tools/obj/
+tools/vjhead
+runs/
