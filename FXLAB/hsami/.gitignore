@@ -2,4 +2,3 @@ build/
 __pycache__/
 runami/*.uaem
 runami/*.fs-uae
-runami/HSAMI.TXT

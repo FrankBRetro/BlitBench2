@@ -8,7 +8,9 @@ The A500's way, its fastest: the 4 planes separate bitmaps (8000 bytes each). On
 the last word masked off by BLTALWM, A's modulo -2), C and D the screen, D = A OR C. Masked: a cookie-cut a plane - A
 the mask, B the plane, D = A ? B : C - and one colour (12: planes 0-1 D = NOT A AND C, 2-3 D = A OR C). 64 x 64: one
 blit a plane, 5 words wide. The CPU's tests: the STE's 32-bit shifter, its offsets the A500's. Blitter nasty, no
-interrupts. Last frame's boxes cleared (D only) or restored from a clean copy of the picture (A to D), a blit a plane.
+interrupts. Last frame's boxes cleared (D only) or restored from a clean copy of the picture (A to D), a blit a plane;
+the one-plane tests' plane 3 cleared by the blitter (rows 0-95) and the 68000 (rows 96-191) at once, both finished
+before anything is drawn.
 (C) 2026 Francis C Bullen - MIT licence"""
 import os, sys
 here = os.path.dirname(os.path.abspath(__file__))
@@ -776,11 +778,108 @@ clrscr:	lea	CUSTOM,a5			; a0: a screen's 4 planes cleared
 	move.l	a0,BLTDPT(a5)
 	move.w	#(800<<6)|20,BLTSIZE(a5)
 %(W2)s	rts
-am_clr3:					; plane 3 cleared, rows 0-191 (a4: plane 3): D only
-%(W3)s	move.l	#$01000000,BLTCON0(a5)
+am_clr3:					; plane 3 cleared, rows 0-191 (a4: plane 3), the blitter and the 68000 at once:
+%(W3)s	move.w	#$0400,DMACON(a5)		; (nice while it clears: the 68000 gets its bus cycles)
+	move.l	#$01000000,BLTCON0(a5)		; the blitter rows 0-95 (D only)
 	clr.w	BLTDMOD(a5)
 	move.l	a4,BLTDPT(a5)
-	move.w	#(192<<6)|20,BLTSIZE(a5)
+	move.w	#(96<<6)|20,BLTSIZE(a5)
+	movem.l	d0-d7/a0-a3/a6,-(sp)		; meanwhile the 68000 rows 96-191: 80 movem.l of 12 registers (48 bytes),
+	lea	192*40(a4),a0			; from the end backwards
+	moveq	#0,d0
+	moveq	#0,d1
+	moveq	#0,d2
+	moveq	#0,d3
+	moveq	#0,d4
+	moveq	#0,d5
+	moveq	#0,d6
+	moveq	#0,d7
+	move.l	d0,a1
+	move.l	d0,a2
+	move.l	d0,a3
+	move.l	d0,a6
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	d0-d7/a1-a3/a6,-(a0)
+	movem.l	(sp)+,d0-d7/a0-a3/a6
+%(W4)s	move.w	dmam,DMACON(a5)			; both done before anything is drawn; the test's blitter mode back
 	rts
 '''
 
@@ -1005,6 +1104,7 @@ copend:	dc.l	0
 copok:	dc.w	0,0
 copcn:	dc.w	0,0
 cop:	dc.w	0
+dmam:	dc.w	$8400				; (the test's blitter mode: DMACON's BLTPRI)
 qbuf:	dc.w	0
 qa:	dc.l	0
 qb:	dc.l	0
@@ -1168,6 +1268,7 @@ setlab:	move.l	scrs,a1
 	move.w	#%(COP)d,cop
 	lea	CUSTOM,a5
 %(W)s	move.w	#$%(DMA)04x,DMACON(a5)		; (nasty: the blitter first; nice: the CPU gets a cycle)
+	move.w	#$%(DMA)04x,dmam
 	lea	pal1,a0
 	bsr	setpal
 	move.l	#blend+%(K)d,pb
@@ -1197,7 +1298,7 @@ setlab:	move.l	scrs,a1
                      '\tdc.w\t$0108,0,$010a,0,$0100,$4200,$0102,0,$0104,0,$01fc,0\n'
                      'copb%d:\tdc.w\t$00e0,0,$00e2,0,$00e4,0,$00e6,0,$00e8,0,$00ea,0,$00ec,0,$00ee,0\n'
                      'copc%d:\tdc.w\t%s\n\tdc.w\t$008a,0,$ffff,$fffe\n') % (n, n, n, ','.join('$%04x,0' % (0x180 + 2 * i) for i in range(16)))
-    run = RUNNER % dict(MAXR=MAXR, NT=NT, RV=RES_VBL, W1=bw(), W2=bw(), W3=bw())
+    run = RUNNER % dict(MAXR=MAXR, NT=NT, RV=RES_VBL, W1=bw(), W2=bw(), W3=bw(), W4=bw())
     return MAIN % dict(ORG=org, EQU=''.join('%s\t\tequ\t$%x\n' % kv for kv in EQU.items()) + ''.join('%s\tequ\t%d\n' % kv for kv in LVO.items()),
                        N5=5 * NT, NT=NT, W0=bw(), W4=bw(), W5=bw(), RUN=run, SETUPS=setups, ROUT=rout, DATA=data, FONT=font, CHIP=chip,
                        COPS=cop(0) + cop(1) + 'idle:\tdc.w\t$ffff,$fffe\n')

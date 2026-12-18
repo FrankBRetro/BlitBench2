@@ -169,7 +169,7 @@ restore and the OP's bus time, which Virtual Jaguar doesn't.
 |---|---|---|---|---|
 | Bullets 8x8 | 656 / 4121 (blitter, HOG) | 457 / 2950 (blitter, nice) | 1439 / 9999+ | 1174 / 7653 |
 | Swarm 16x16 | 352 / 2112 | 256 / 1632 | 416 / 3040 | 437 / 2852 |
-| Big 32x32 | 72 / 480 | 112 / 704 | 104 / 792 | 137 / 897 |
+| Big 32x32 | 72 / 480 | 120 / 712 | 104 / 792 | 137 / 897 |
 | Masked 16x16, 16 colours | 24 / 192 (4 planes) | 32 / 216 (4 planes) | 424 / 3048 (8 bits: 256 colours) | 437 / 2854 |
 | Masked 64x64, 16 colours | 0 / 10 (4 planes) | 4 / 32 (4 planes) | 28 / 200 | 38 / 254 |
 
@@ -178,7 +178,7 @@ restore and the OP's bus time, which Virtual Jaguar doesn't.
 - **The Jaguar's sprite blits are bound by DRAM rows, not bus width.** The source and the screen sit in different
   rows, so every phrase pays two row changes: about 17-21 clocks a phrase, near half the bus's peak. In BigPEmu
   bullets reach about 2.2x the STE's best at 1 VBL, and at 1 VBL the A500 still beats the Jaguar on 32x32 one-colour
-  wasps (112 against 104: the picture's restore). Masked multicolour sprites are where the chunky 8-bit screen and the
+  wasps (120 against 104: the picture's restore). Masked multicolour sprites are where the chunky 8-bit screen and the
   64-bit bus pay: about 16-20x the STE's 4-plane counts.
 - **The feeder matters as much as the blitter.** The 68000 needs about 560-630 clocks to set up a blit, more than an
   8x8 blit takes. The GPU's few dozen make it about 4x faster for bullets in BigPEmu (1439 against 351); by 64x64 the
